@@ -16,7 +16,8 @@ public class OpenApiConfig {
 
         return new OpenAPI()
                 .info(new Info()
-                        .title("Spring Boot API")
+                        .title("PMS – Payroll Management System API")
+                        .description("ERP Backend: Employee Management & Payroll Management System for Government of Rwanda")
                         .version("1.0"))
                 .addSecurityItem(
                         new SecurityRequirement()
