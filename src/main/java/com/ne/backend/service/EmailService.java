@@ -53,21 +53,20 @@ public class EmailService {
         sendEmail(to, subject, body);
     }
 
-    public void sendCustomerWelcome(String to, String fullNames, String tempPassword) {
+    public void sendCustomerWelcome(String to, String fullNames) {
         String subject = "WASAC/REG – Your Customer Portal Account";
         String body = String.format(
             "Dear %s,\n\n"
           + "Your customer account has been created on the WASAC/REG Utility Billing System.\n\n"
           + "You can now log in to view your bills and payment history.\n\n"
           + "  Email:    %s\n"
-          + "  Password: %s\n\n"
           + "Login steps:\n"
           + "  1. POST /api/auth/login  with your email and password\n"
           + "  2. Enter the OTP code sent to this email\n"
           + "  3. Use the returned token as Bearer auth on all requests\n\n"
           + "Please change your password after first login.\n\n"
           + "WASAC/REG Utility Billing System",
-            fullNames, to, tempPassword
+            fullNames, to
         );
         sendEmail(to, subject, body);
     }

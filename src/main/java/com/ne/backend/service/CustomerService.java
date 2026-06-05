@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -38,24 +39,24 @@ public class CustomerService {
         if (customerRepository.existsByEmail(request.getEmail())) {
             throw new AppException("Customer with email already registered: " + request.getEmail());
         }
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new AppException("An account with this email already exists: " + request.getEmail());
+
+        Optional<User> userOpt = userRepository.findByEmail(request.getEmail());
+        User user = null;
+        if (userOpt.isPresent()) {
+            user = userOpt.get();
+        } else {
+            String tempPassword = "Customer@123";
+            user = User.builder()
+                    .fullNames(request.getFullNames())
+                    .email(request.getEmail())
+                    .countryCode("+250")
+                    .phoneNumber(request.getPhoneNumber())
+                    .password(passwordEncoder.encode(tempPassword))
+                    .role(Role.ROLE_CUSTOMER)
+                    .status(UserStatus.ACTIVE)
+                    .build();
+            userRepository.save(user);
         }
-
-        // Auto-generate a temporary password for the customer's login account
-        String tempPassword = "Customer@123";
-
-        User user = User.builder()
-                .fullNames(request.getFullNames())
-                .email(request.getEmail())
-                .countryCode("+250")   // default Rwanda; customer portal registers locally
-                .phoneNumber(request.getPhoneNumber())
-                .password(passwordEncoder.encode(tempPassword))
-                .role(Role.ROLE_CUSTOMER)
-                .status(UserStatus.ACTIVE)
-                .build();
-        userRepository.save(user);
-
         Customer customer = Customer.builder()
                 .fullNames(request.getFullNames())
                 .nationalId(request.getNationalId())
@@ -69,7 +70,7 @@ public class CustomerService {
         Customer saved = customerRepository.save(customer);
 
         // Send login credentials to the customer
-        emailService.sendCustomerWelcome(request.getEmail(), request.getFullNames(), tempPassword);
+        emailService.sendCustomerWelcome(request.getEmail(), request.getFullNames());
 
         log.info("Customer registered with linked user account: {}", request.getEmail());
         return toResponse(saved);
@@ -99,7 +100,7 @@ public class CustomerService {
         Customer customer = findById(id);
         customer.setStatus(status);
         System.out.println("Customer status updated: " + customer.getStatus());
-        System.out.println("Customer: " + customer) ;
+        System.out.println("Customer: " + customer);
         return toResponse(customerRepository.save(customer));
     }
 
@@ -137,7 +138,9 @@ public class CustomerService {
         char[] arr = sb.toString().toCharArray();
         for (int i = arr.length - 1; i > 0; i--) {
             int j = rng.nextInt(i + 1);
-            char tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+            char tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
         }
         return new String(arr);
     }
