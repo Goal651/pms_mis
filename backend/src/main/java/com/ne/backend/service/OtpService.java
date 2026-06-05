@@ -45,6 +45,7 @@ public class OtpService {
                 .build();
 
         otpRepository.save(otp);
+        log.info("DEVELOPER NOTE: Generated OTP for {} is {}", email, otpCode);
 
         // Send OTP via email
         try {

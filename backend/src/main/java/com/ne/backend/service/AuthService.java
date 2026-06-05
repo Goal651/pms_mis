@@ -99,6 +99,7 @@ public class AuthService {
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .email(user.getEmail())
+                .code(user.getCode())
                 .roles(user.getRoles())
                 .build();
     }
