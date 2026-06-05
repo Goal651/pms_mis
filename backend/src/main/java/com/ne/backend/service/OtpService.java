@@ -52,8 +52,8 @@ public class OtpService {
             emailService.sendEmail(
                     email,
                     "Your OTP Code",
-                    "Your OTP code is: " + otpCode + "\n\nThis code will expire in " + otpExpirationMinutes + " minutes."
-            );
+                    "Your OTP code is: " + otpCode + "\n\nThis code will expire in " + otpExpirationMinutes
+                            + " minutes.");
             log.info("OTP sent successfully to email: {}", email);
         } catch (Exception e) {
             log.error("Failed to send OTP to email: {}", email, e);

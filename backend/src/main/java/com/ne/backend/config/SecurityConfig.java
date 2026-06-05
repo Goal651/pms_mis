@@ -38,10 +38,9 @@ public class SecurityConfig {
                     .withUsername(user.getEmail())
                     .password(user.getPassword())
                     .authorities(
-                            user.getRoles()
-                                    .stream()
-                                    .map(Enum::name)
-                                    .toArray(String[]::new)
+                            user.getRole()
+                                    .name()
+                                   
                     )
                     .build();
         };

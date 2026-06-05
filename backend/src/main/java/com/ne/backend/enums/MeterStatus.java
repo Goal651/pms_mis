@@ -1,6 +1,6 @@
 package com.ne.backend.enums;
 
-public enum EmploymentStatus {
+public enum MeterStatus {
     ACTIVE,
     INACTIVE
 }

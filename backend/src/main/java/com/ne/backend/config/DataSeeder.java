@@ -50,39 +50,16 @@ public class DataSeeder implements CommandLineRunner {
         log.info("Seeding default users...");
 
         User admin = User.builder()
-                .code("EMP-001")
                 .firstName("System")
                 .lastName("Admin")
                 .email("admin@rca.ac.rw")
                 .password(passwordEncoder.encode("Admin@1234"))
-                .mobile("0700000001")
+                .phoneNumber("0700000001")
                 .status(UserStatus.ACTIVE)
-                .roles(Set.of(Role.ROLE_ADMIN))
+                .role(Role.ROLE_ADMIN)
                 .build();
 
-        User manager = User.builder()
-                .code("EMP-002")
-                .firstName("System")
-                .lastName("Manager")
-                .email("manager@rca.ac.rw")
-                .password(passwordEncoder.encode("Manager@1234"))
-                .mobile("0700000002")
-                .status(UserStatus.ACTIVE)
-                .roles(Set.of(Role.ROLE_MANAGER))
-                .build();
-
-        User employee = User.builder()
-                .code("EMP-003")
-                .firstName("Mugabo")
-                .lastName("Javis")
-                .email("javis@rca.ac.rw")
-                .password(passwordEncoder.encode("Employee@1234"))
-                .mobile("0700000003")
-                .status(UserStatus.ACTIVE)
-                .roles(Set.of(Role.ROLE_EMPLOYEE))
-                .build();
-
-        userRepository.saveAll(List.of(admin, manager, employee));
+        userRepository.save(admin);
         log.info("Default users seeded.");
     }
 

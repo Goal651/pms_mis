@@ -22,85 +22,79 @@ import java.util.Set;
 @Slf4j
 public class AuthService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtUtil jwtUtil;
-    private final AuthenticationManager authenticationManager;
-    private final EmailService emailService;
-    private final OtpService otpService;
+        private final UserRepository userRepository;
+        private final PasswordEncoder passwordEncoder;
+        private final JwtUtil jwtUtil;
+        private final AuthenticationManager authenticationManager;
+        private final EmailService emailService;
+        private final OtpService otpService;
 
-    public void register(RegisterRequest request) {
-        log.info("Registering new user with email: {}", request.getEmail());
+        public void register(RegisterRequest request) {
+                log.info("Registering new user with email: {}", request.getEmail());
 
-        if (userRepository.existsByEmail(request.getEmail())) {
-            log.warn("Registration failed - email already exists: {}", request.getEmail());
-            throw new RuntimeException("Email already exists");
+                if (userRepository.existsByEmail(request.getEmail())) {
+                        log.warn("Registration failed - email already exists: {}", request.getEmail());
+                        throw new RuntimeException("Email already exists");
+                }
+
+                User user = User.builder()
+                                .firstName(request.getFirstName())
+                                .lastName(request.getLastName())
+                                .email(request.getEmail())
+                                .password(passwordEncoder.encode(request.getPassword()))
+                                .phoneNumber(request.getPhoneNumber())
+                                .status(UserStatus.ACTIVE)
+                                .role(Role.ROLE_CUSTOMER)
+                                .build();
+
+                userRepository.save(user);
+                log.info("User registered successfully with email: {}", request.getEmail());
+
+                emailService.sendEmail(
+                                user.getEmail(),
+                                "Welcome",
+                                "Your account has been created successfully");
         }
 
-        long count = userRepository.count() + 1;
+        public void initiateLogin(LoginRequest request) {
+                log.info("Initiating login for email: {}", request.getEmail());
 
-        User user = User.builder()
-                .code(String.format("EMP-%03d", count))
-                .firstName(request.getFirstName())
-                .lastName(request.getLastName())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .mobile(request.getMobile())
-                .status(UserStatus.ACTIVE)
-                .roles(Set.of(Role.ROLE_EMPLOYEE))
-                .build();
+                authenticationManager.authenticate(
+                                new UsernamePasswordAuthenticationToken(
+                                                request.getEmail(),
+                                                request.getPassword()));
 
-        userRepository.save(user);
-        log.info("User registered successfully with email: {}", request.getEmail());
+                User user = userRepository.findByEmail(request.getEmail())
+                                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        emailService.sendEmail(
-                user.getEmail(),
-                "Welcome",
-                "Your account has been created successfully"
-        );
-    }
-
-    public void initiateLogin(LoginRequest request) {
-        log.info("Initiating login for email: {}", request.getEmail());
-
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmail(),
-                        request.getPassword()
-                )
-        );
-
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        // Generate and send OTP
-        otpService.generateAndSendOtp(user.getEmail());
-        log.info("OTP sent to email: {}", user.getEmail());
-    }
-
-    public LoginResponse verifyOtpAndLogin(String email, String otpCode) {
-        log.info("Verifying OTP for email: {}", email);
-
-        if (!otpService.validateOtp(email, otpCode)) {
-            log.warn("Invalid OTP provided for email: {}", email);
-            throw new RuntimeException("Invalid or expired OTP");
+                // Generate and send OTP
+                otpService.generateAndSendOtp(user.getEmail());
+                log.info("OTP sent to email: {}", user.getEmail());
         }
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        public LoginResponse verifyOtpAndLogin(String email, String otpCode) {
+                log.info("Verifying OTP for email: {}", email);
 
-        String token = jwtUtil.generateToken(user);
+                if (!otpService.validateOtp(email, otpCode)) {
+                        log.warn("Invalid OTP provided for email: {}", email);
+                        throw new RuntimeException("Invalid or expired OTP");
+                }
 
-        log.info("Login successful for email: {}", email);
+                User user = userRepository.findByEmail(email)
+                                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        return LoginResponse.builder()
-                .token(token)
-                .userId(user.getId())
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .email(user.getEmail())
-                .code(user.getCode())
-                .roles(user.getRoles())
-                .build();
-    }
+                String token = jwtUtil.generateToken(user);
+
+                log.info("Login successful for email: {}", email);
+
+                return LoginResponse.builder()
+                                .token(token)
+                                .userId(user.getId())
+                                .firstName(user.getFirstName())
+                                .lastName(user.getLastName())
+                                .email(user.getEmail())
+                                .code(user.getCode())
+                                .roles(user.getRoles())
+                                .build();
+        }
 }

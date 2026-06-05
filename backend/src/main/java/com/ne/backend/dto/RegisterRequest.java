@@ -20,5 +20,5 @@ public class RegisterRequest {
     private String password;
 
     @NotBlank(message = "Mobile is required")
-    private String mobile;
+    private String phoneNumber;
 }

@@ -25,8 +25,7 @@ public class UserService {
         log.info("Fetching user by ID: {}", id);
 
         return userRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
     public void delete(Long id) {
