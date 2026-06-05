@@ -14,23 +14,38 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Tariff configuration — ROLE_ADMIN only.
+ * Reading tariffs is also accessible to ROLE_FINANCE and ROLE_OPERATOR
+ * so they can understand billing context, but only ADMIN can write.
+ */
 @RestController
 @RequestMapping("/api/tariffs")
 @RequiredArgsConstructor
-@Tag(name = "Tariff Management")
+@Tag(name = "Tariff Management", description = "ROLE_ADMIN: configure tariffs")
 public class TariffController {
 
     private final TariffService tariffService;
 
-    @Operation(summary = "Create a new tariff (future-dated)")
+    @Operation(summary = "Create a versioned tariff with a future effective date [ADMIN]")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @PostMapping
     public ApiResponse<TariffResponse> create(@Valid @RequestBody TariffRequest request) {
         return ApiResponse.<TariffResponse>builder()
-                .success(true).message("Tariff created").data(tariffService.create(request)).build();
+                .success(true).message("Tariff created")
+                .data(tariffService.create(request)).build();
     }
 
-    @Operation(summary = "Get all tariffs")
+    @Operation(summary = "Deactivate a tariff [ADMIN]")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PatchMapping("/{id}/deactivate")
+    public ApiResponse<TariffResponse> deactivate(@PathVariable Long id) {
+        return ApiResponse.<TariffResponse>builder()
+                .success(true).message("Tariff deactivated")
+                .data(tariffService.deactivate(id)).build();
+    }
+
+    @Operation(summary = "Get all tariffs [ADMIN, FINANCE]")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE')")
     @GetMapping
     public ApiResponse<List<TariffResponse>> getAll() {
@@ -38,7 +53,7 @@ public class TariffController {
                 .success(true).data(tariffService.getAll()).build();
     }
 
-    @Operation(summary = "Get tariff by ID")
+    @Operation(summary = "Get tariff by ID [ADMIN, FINANCE]")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE')")
     @GetMapping("/{id}")
     public ApiResponse<TariffResponse> getById(@PathVariable Long id) {
@@ -46,19 +61,11 @@ public class TariffController {
                 .success(true).data(tariffService.getById(id)).build();
     }
 
-    @Operation(summary = "Get active tariffs by meter type")
+    @Operation(summary = "Get active tariffs by meter type [ADMIN, FINANCE, OPERATOR]")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE', 'ROLE_OPERATOR')")
     @GetMapping("/type/{meterType}")
     public ApiResponse<List<TariffResponse>> getByMeterType(@PathVariable MeterType meterType) {
         return ApiResponse.<List<TariffResponse>>builder()
                 .success(true).data(tariffService.getByMeterType(meterType)).build();
-    }
-
-    @Operation(summary = "Deactivate a tariff")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    @PatchMapping("/{id}/deactivate")
-    public ApiResponse<TariffResponse> deactivate(@PathVariable Long id) {
-        return ApiResponse.<TariffResponse>builder()
-                .success(true).message("Tariff deactivated").data(tariffService.deactivate(id)).build();
     }
 }

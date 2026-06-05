@@ -14,51 +14,60 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Customer registration and management.
+ * Registration and updates — ROLE_ADMIN (manages users)
+ * Status changes           — ROLE_ADMIN
+ * Viewing                  — ROLE_ADMIN, ROLE_FINANCE, ROLE_OPERATOR
+ */
 @RestController
 @RequestMapping("/api/customers")
 @RequiredArgsConstructor
-@Tag(name = "Customer Management")
+@Tag(name = "Customer Management", description = "ROLE_ADMIN: register and manage customers")
 public class CustomerController {
 
     private final CustomerService customerService;
 
-    @Operation(summary = "Register a new customer")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATOR')")
+    @Operation(summary = "Register a new customer [ADMIN]")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @PostMapping
     public ApiResponse<CustomerResponse> create(@Valid @RequestBody CustomerRequest request) {
         return ApiResponse.<CustomerResponse>builder()
-                .success(true).message("Customer registered").data(customerService.create(request)).build();
+                .success(true).message("Customer registered")
+                .data(customerService.create(request)).build();
     }
 
-    @Operation(summary = "Get all customers")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATOR', 'ROLE_FINANCE')")
+    @Operation(summary = "Update customer details [ADMIN]")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PutMapping("/{id}")
+    public ApiResponse<CustomerResponse> update(@PathVariable Long id, @Valid @RequestBody CustomerRequest request) {
+        return ApiResponse.<CustomerResponse>builder()
+                .success(true).message("Customer updated")
+                .data(customerService.update(id, request)).build();
+    }
+
+    @Operation(summary = "Activate or deactivate a customer [ADMIN]")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PatchMapping("/{id}/status")
+    public ApiResponse<CustomerResponse> updateStatus(@PathVariable Long id, @RequestParam CustomerStatus status) {
+        return ApiResponse.<CustomerResponse>builder()
+                .success(true).message("Customer status updated")
+                .data(customerService.updateStatus(id, status)).build();
+    }
+
+    @Operation(summary = "Get all customers [ADMIN, FINANCE, OPERATOR]")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE', 'ROLE_OPERATOR')")
     @GetMapping
     public ApiResponse<List<CustomerResponse>> getAll() {
         return ApiResponse.<List<CustomerResponse>>builder()
                 .success(true).data(customerService.getAll()).build();
     }
 
-    @Operation(summary = "Get customer by ID")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATOR', 'ROLE_FINANCE', 'ROLE_CUSTOMER')")
+    @Operation(summary = "Get customer by ID [ADMIN, FINANCE, OPERATOR, CUSTOMER]")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE', 'ROLE_OPERATOR', 'ROLE_CUSTOMER')")
     @GetMapping("/{id}")
     public ApiResponse<CustomerResponse> getById(@PathVariable Long id) {
         return ApiResponse.<CustomerResponse>builder()
                 .success(true).data(customerService.getById(id)).build();
-    }
-
-    @Operation(summary = "Update customer details")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATOR')")
-    @PutMapping("/{id}")
-    public ApiResponse<CustomerResponse> update(@PathVariable Long id, @Valid @RequestBody CustomerRequest request) {
-        return ApiResponse.<CustomerResponse>builder()
-                .success(true).message("Customer updated").data(customerService.update(id, request)).build();
-    }
-
-    @Operation(summary = "Activate or deactivate a customer")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    @PatchMapping("/{id}/status")
-    public ApiResponse<CustomerResponse> updateStatus(@PathVariable Long id, @RequestParam CustomerStatus status) {
-        return ApiResponse.<CustomerResponse>builder()
-                .success(true).message("Status updated").data(customerService.updateStatus(id, status)).build();
     }
 }

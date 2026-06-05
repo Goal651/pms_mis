@@ -1,13 +1,29 @@
 {
   "info": {
-    "name": "Utility Billing System – WASAC/REG",
+    "name": "Utility Billing System - WASAC/REG",
     "_postman_id": "ubs-wasac-reg-2025",
-    "description": "Complete API collection for the WASAC/REG Utility Billing System.\n\nFlow:\n1. Login with any seeded user → OTP sent to email\n2. Verify OTP → token auto-saved to {{token}}\n3. All subsequent requests use Bearer {{token}} automatically\n\nSeeded users:\n- admin@wasac.rw / Admin@1234\n- operator@wasac.rw / Operator@1234\n- finance@wasac.rw / Finance@1234\n- customer@wasac.rw / Customer@1234",
+    "description": "WASAC/REG Utility Billing System - Full API test suite.\n\nRole permissions (strictly enforced):\n  ROLE_ADMIN    : Configure tariffs, approve bills, manage users, register customers/meters\n  ROLE_OPERATOR : Capture meter readings\n  ROLE_FINANCE  : Generate bills, approve bills, approve payments, view all\n  ROLE_CUSTOMER : Pay their own bills, view bills and payment history\n\nSeeded accounts:\n  admin@wasac.rw    / Admin@1234\n  operator@wasac.rw / Operator@1234\n  finance@wasac.rw  / Finance@1234\n  customer@wasac.rw / Customer@1234\n\nNOTE: All logins use 2-step flow: POST /login -> check Docker logs for OTP -> POST /verify-otp",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
-    { "key": "token",   "value": "", "type": "string" }
+    { "key": "baseUrl",        "value": "http://localhost:8080", "type": "string" },
+    { "key": "adminToken",     "value": "", "type": "string" },
+    { "key": "operatorToken",  "value": "", "type": "string" },
+    { "key": "financeToken",   "value": "", "type": "string" },
+    { "key": "customerToken",  "value": "", "type": "string" },
+    { "key": "token",          "value": "", "type": "string" },
+    { "key": "customerId",     "value": "", "type": "string" },
+    { "key": "customer2Id",    "value": "", "type": "string" },
+    { "key": "waterMeterId",   "value": "", "type": "string" },
+    { "key": "elecMeterId",    "value": "", "type": "string" },
+    { "key": "waterReadingId", "value": "", "type": "string" },
+    { "key": "elecReadingId",  "value": "", "type": "string" },
+    { "key": "waterBillId",    "value": "", "type": "string" },
+    { "key": "waterBillRef",   "value": "", "type": "string" },
+    { "key": "elecBillId",     "value": "", "type": "string" },
+    { "key": "elecBillRef",    "value": "", "type": "string" },
+    { "key": "tariffId",       "value": "", "type": "string" },
+    { "key": "paymentId",      "value": "", "type": "string" }
   ],
   "auth": {
     "type": "bearer",
@@ -16,490 +32,622 @@
   "item": [
 
     {
-      "name": "Auth",
+      "name": "01 - Auth",
       "item": [
         {
-          "name": "Register User",
+          "name": "Register User (ADMIN registers staff)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Registration success', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.message).to.include('registered');",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullNames\": \"Jane Operator\",\n  \"email\": \"jane.operator@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000011\",\n  \"password\": \"Test@1234x\",\n  \"role\": \"ROLE_OPERATOR\"\n}"
-            }
-          },
-          "response": []
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Test Finance Officer\",\n  \"email\": \"testfinance@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000099\",\n  \"password\": \"Finance@1234\",\n  \"role\": \"ROLE_FINANCE\"\n}" }
+          }
         },
         {
-          "name": "Login (Initiate – sends OTP)",
-          "event": [],
+          "name": "Register - Weak Password (should fail 400)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Weak password rejected', () => pm.response.to.have.status(400));",
+            "pm.test('Validation error', () => pm.expect(pm.response.json().success).to.be.false);"
+          ], "type": "text/javascript" }}],
           "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Weak Password User\",\n  \"email\": \"weak@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000066\",\n  \"password\": \"123456\",\n  \"role\": \"ROLE_OPERATOR\"\n}" }
+          }
+        },
+        {
+          "name": "Register - Duplicate Email (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Duplicate email rejected', () => pm.expect(pm.response.json().success).to.be.false);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Duplicate\",\n  \"email\": \"admin@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000055\",\n  \"password\": \"Admin@1234\",\n  \"role\": \"ROLE_ADMIN\"\n}" }
+          }
+        },
+        {
+          "name": "Login as Admin - Step 1 (send OTP)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('OTP message', () => pm.expect(pm.response.json().message).to.include('OTP'));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"password\": \"Admin@1234\"\n}"
-            }
-          },
-          "response": []
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"password\": \"Admin@1234\"\n}" }
+          }
         },
         {
-          "name": "Verify OTP → saves token",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data && res.data.token) {",
-                  "    pm.collectionVariables.set('token', res.data.token);",
-                  "    console.log('✅ Token saved:', res.data.token.substring(0,30) + '...');",
-                  "} else {",
-                  "    console.warn('⚠️  No token in response');",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Login - Wrong Password (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Wrong credentials rejected', () => pm.expect(pm.response.code).to.be.oneOf([400,401,403]));"
+          ], "type": "text/javascript" }}],
           "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"password\": \"WrongPassword@99\"\n}" }
+          }
+        },
+        {
+          "name": "Verify OTP - Admin - Step 2 (saves adminToken + token)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var r = pm.response.json();",
+            "pm.test('Token received with ROLE_ADMIN', () => {",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.data.token).to.be.a('string');",
+            "  pm.expect(r.data.role).to.equal('ROLE_ADMIN');",
+            "});",
+            "if (r.data && r.data.token) {",
+            "  pm.collectionVariables.set('adminToken', r.data.token);",
+            "  pm.collectionVariables.set('token', r.data.token);",
+            "  console.log('Admin token saved');",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"code\": \"123456\"\n}"
-            }
-          },
-          "response": []
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
+          }
+        },
+        {
+          "name": "Verify OTP - Wrong Code (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Invalid OTP rejected', () => pm.expect(pm.response.json().success).to.be.false);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"code\": \"000000\"\n}" }
+          }
+        },
+        {
+          "name": "Access Protected Endpoint Without Token (should fail 401/403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Unauthenticated access blocked', () => pm.expect(pm.response.code).to.be.oneOf([401,403]));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] }
+          }
         }
       ]
     },
 
     {
-      "name": "👤 Users",
+      "name": "02 - Users [ADMIN only]",
       "item": [
         {
           "name": "Get All Users",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Users list returned', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.data).to.be.an('array').with.length.at.least(4);",
+            "  pm.expect(r.data[0].password).to.be.undefined;",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] }
           }
         },
         {
           "name": "Get User by ID",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('User returned, no password exposed', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.data.id).to.equal(1);",
+            "  pm.expect(r.data.password).to.be.undefined;",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/users/1", "host": ["{{baseUrl}}"], "path": ["api","users","1"] }
           }
         },
         {
-          "name": "Update User Status (Activate/Deactivate)",
+          "name": "Get User - Not Found (should fail 404)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 for unknown user', () => pm.response.to.have.status(404));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/users/2/status?status=DISABLED",
-              "host": ["{{baseUrl}}"], "path": ["api","users","2","status"],
-              "query": [{ "key": "status", "value": "DISABLED" }]
-            }
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/99999", "host": ["{{baseUrl}}"], "path": ["api","users","99999"] }
           }
         },
         {
-          "name": "Delete User",
+          "name": "Deactivate User",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('User disabled', () => pm.expect(pm.response.json().data.status).to.equal('DISABLED'));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/users/5", "host": ["{{baseUrl}}"], "path": ["api","users","5"] }
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/2/status?status=DISABLED", "host": ["{{baseUrl}}"], "path": ["api","users","2","status"], "query": [{ "key": "status", "value": "DISABLED" }] }
+          }
+        },
+        {
+          "name": "Reactivate User",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('User reactivated', () => pm.expect(pm.response.json().data.status).to.equal('ACTIVE'));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/2/status?status=ACTIVE", "host": ["{{baseUrl}}"], "path": ["api","users","2","status"], "query": [{ "key": "status", "value": "ACTIVE" }] }
           }
         }
       ]
     },
 
     {
-      "name": "🏠 Customers",
+      "name": "03 - Customers [ADMIN manages]",
       "item": [
         {
-          "name": "Register Customer",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    pm.collectionVariables.set('customerId', res.data.id);",
-                  "    console.log('✅ Customer ID saved:', res.data.id);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Register Customer 1 (auto-creates login account)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var r = pm.response.json();",
+            "pm.test('Customer created with linked userId', () => {",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.data.status).to.equal('ACTIVE');",
+            "  pm.expect(r.data.userId).to.be.a('number');",
+            "});",
+            "if (r.data) pm.collectionVariables.set('customerId', r.data.id);"
+          ], "type": "text/javascript" }}],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullNames\": \"Uwimana Marie Claire\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"marie.uwimana@gmail.com\",\n  \"phoneNumber\": \"0788123456\",\n  \"address\": \"KG 123 St, Kicukiro, Kigali\"\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Uwimana Marie Claire\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"marie.uwimana@gmail.com\",\n  \"phoneNumber\": \"788123456\",\n  \"address\": \"KG 123 St, Kicukiro, Kigali\"\n}" }
           }
         },
         {
           "name": "Register Customer 2",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "pm.test('Customer 2 registered', () => pm.expect(r.success).to.be.true);",
+            "if (r.data) pm.collectionVariables.set('customer2Id', r.data.id);"
+          ], "type": "text/javascript" }}],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullNames\": \"Habimana Jean Pierre\",\n  \"nationalId\": \"1198580098765432\",\n  \"email\": \"jp.habimana@gmail.com\",\n  \"phoneNumber\": \"0722987654\",\n  \"address\": \"KN 45 Ave, Nyarugenge, Kigali\"\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Habimana Jean Pierre\",\n  \"nationalId\": \"1198580098765432\",\n  \"email\": \"jp.habimana@gmail.com\",\n  \"phoneNumber\": \"722987654\",\n  \"address\": \"KN 45 Ave, Nyarugenge, Kigali\"\n}" }
+          }
+        },
+        {
+          "name": "Register Customer - Duplicate National ID (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Duplicate National ID rejected', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.false;",
+            "  pm.expect(r.message).to.include('National ID');",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] },
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Duplicate Person\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"other@gmail.com\",\n  \"phoneNumber\": \"788000055\",\n  \"address\": \"Kigali\"\n}" }
           }
         },
         {
           "name": "Get All Customers",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customers list returned', () => {",
+            "  pm.expect(pm.response.json().data.length).to.be.at.least(2);",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] }
           }
         },
         {
           "name": "Get Customer by ID",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Correct customer returned', () => {",
+            "  pm.expect(pm.response.json().data.id.toString()).to.equal(pm.collectionVariables.get('customerId'));",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/customers/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}"] }
           }
         },
         {
           "name": "Update Customer",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer updated', () => pm.expect(pm.response.json().data.address).to.include('Gasabo'));"
+          ], "type": "text/javascript" }}],
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/customers/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullNames\": \"Uwimana Marie Claire\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"marie.uwimana@gmail.com\",\n  \"phoneNumber\": \"0788999888\",\n  \"address\": \"KG 200 St, Gasabo, Kigali\"\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Uwimana Marie Claire\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"marie.uwimana@gmail.com\",\n  \"phoneNumber\": \"788999888\",\n  \"address\": \"KG 200 St, Gasabo, Kigali\"\n}" }
           }
         },
         {
-          "name": "Deactivate Customer",
+          "name": "Deactivate Customer 2",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer 2 deactivated', () => pm.expect(pm.response.json().data.status).to.equal('INACTIVE'));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/customers/{{customerId}}/status?status=INACTIVE",
-              "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}","status"],
-              "query": [{ "key": "status", "value": "INACTIVE" }]
-            }
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers/{{customer2Id}}/status?status=INACTIVE", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customer2Id}}","status"], "query": [{ "key": "status", "value": "INACTIVE" }] }
           }
         },
         {
-          "name": "Reactivate Customer",
+          "name": "Reactivate Customer 2",
           "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/customers/{{customerId}}/status?status=ACTIVE",
-              "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}","status"],
-              "query": [{ "key": "status", "value": "ACTIVE" }]
-            }
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers/{{customer2Id}}/status?status=ACTIVE", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customer2Id}}","status"], "query": [{ "key": "status", "value": "ACTIVE" }] }
           }
         }
       ]
     },
 
     {
-      "name": "🔧 Meters",
+      "name": "04 - Meters [ADMIN manages]",
       "item": [
         {
           "name": "Register Water Meter",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    pm.collectionVariables.set('waterMeterId', res.data.id);",
-                  "    console.log('✅ Water Meter ID saved:', res.data.id);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var r = pm.response.json();",
+            "pm.test('Water meter active', () => {",
+            "  pm.expect(r.data.meterType).to.equal('WATER');",
+            "  pm.expect(r.data.status).to.equal('ACTIVE');",
+            "});",
+            "if (r.data) pm.collectionVariables.set('waterMeterId', r.data.id);"
+          ], "type": "text/javascript" }}],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"meterNumber\": \"WTR-2025-001\",\n  \"meterType\": \"WATER\",\n  \"installationDate\": \"2025-01-15\",\n  \"customerId\": {{customerId}}\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"meterNumber\": \"WTR-2025-001\",\n  \"meterType\": \"WATER\",\n  \"installationDate\": \"2025-01-15\",\n  \"customerId\": {{customerId}}\n}" }
           }
         },
         {
           "name": "Register Electricity Meter",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    pm.collectionVariables.set('elecMeterId', res.data.id);",
-                  "    console.log('✅ Electricity Meter ID saved:', res.data.id);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "pm.test('Electricity meter registered', () => pm.expect(r.data.meterType).to.equal('ELECTRICITY'));",
+            "if (r.data) pm.collectionVariables.set('elecMeterId', r.data.id);"
+          ], "type": "text/javascript" }}],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"meterNumber\": \"ELEC-2025-001\",\n  \"meterType\": \"ELECTRICITY\",\n  \"installationDate\": \"2025-01-15\",\n  \"customerId\": {{customerId}}\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"meterNumber\": \"ELEC-2025-001\",\n  \"meterType\": \"ELECTRICITY\",\n  \"installationDate\": \"2025-01-15\",\n  \"customerId\": {{customerId}}\n}" }
+          }
+        },
+        {
+          "name": "Register Meter - Duplicate Number (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Duplicate meter number rejected', () => pm.expect(pm.response.json().success).to.be.false);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] },
+            "body": { "mode": "raw", "raw": "{\n  \"meterNumber\": \"WTR-2025-001\",\n  \"meterType\": \"WATER\",\n  \"installationDate\": \"2025-01-15\",\n  \"customerId\": {{customerId}}\n}" }
+          }
+        },
+        {
+          "name": "Register Meter - Future Installation Date (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Future installation date rejected', () => pm.expect(pm.response.json().success).to.be.false);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] },
+            "body": { "mode": "raw", "raw": "{\n  \"meterNumber\": \"WTR-2099-999\",\n  \"meterType\": \"WATER\",\n  \"installationDate\": \"2099-01-01\",\n  \"customerId\": {{customerId}}\n}" }
           }
         },
         {
           "name": "Get All Meters",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('2 meters returned', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] }
           }
         },
         {
-          "name": "Get Meter by ID",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/meters/{{waterMeterId}}", "host": ["{{baseUrl}}"], "path": ["api","meters","{{waterMeterId}}"] }
-          }
-        },
-        {
           "name": "Get Meters by Customer",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Both meters belong to customer', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.data.length).to.be.at.least(2);",
+            "  r.data.forEach(m => pm.expect(m.customerId.toString()).to.equal(pm.collectionVariables.get('customerId')));",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/meters/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","meters","customer","{{customerId}}"] }
           }
         },
         {
-          "name": "Deactivate Meter",
+          "name": "Deactivate Electricity Meter",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Meter deactivated', () => pm.expect(pm.response.json().data.status).to.equal('INACTIVE'));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/meters/{{waterMeterId}}/status?status=INACTIVE",
-              "host": ["{{baseUrl}}"], "path": ["api","meters","{{waterMeterId}}","status"],
-              "query": [{ "key": "status", "value": "INACTIVE" }]
-            }
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters/{{elecMeterId}}/status?status=INACTIVE", "host": ["{{baseUrl}}"], "path": ["api","meters","{{elecMeterId}}","status"], "query": [{ "key": "status", "value": "INACTIVE" }] }
           }
         },
         {
-          "name": "Reactivate Meter",
+          "name": "Reactivate Electricity Meter",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Meter reactivated', () => pm.expect(pm.response.json().data.status).to.equal('ACTIVE'));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/meters/{{waterMeterId}}/status?status=ACTIVE",
-              "host": ["{{baseUrl}}"], "path": ["api","meters","{{waterMeterId}}","status"],
-              "query": [{ "key": "status", "value": "ACTIVE" }]
-            }
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters/{{elecMeterId}}/status?status=ACTIVE", "host": ["{{baseUrl}}"], "path": ["api","meters","{{elecMeterId}}","status"], "query": [{ "key": "status", "value": "ACTIVE" }] }
           }
         }
       ]
     },
 
     {
-      "name": "📊 Meter Readings",
+      "name": "05 - Login as Operator",
       "item": [
         {
-          "name": "Capture Water Reading (May 2025)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    pm.collectionVariables.set('waterReadingId', res.data.id);",
-                  "    console.log('✅ Water Reading ID saved:', res.data.id);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Operator Login - Step 1",
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 100.0,\n  \"currentReading\": 135.0,\n  \"readingDate\": \"2025-05-31\"\n}"
-            }
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operator@wasac.rw\",\n  \"password\": \"Operator@1234\"\n}" }
           }
         },
         {
-          "name": "Capture Electricity Reading (May 2025)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    pm.collectionVariables.set('elecReadingId', res.data.id);",
-                  "    console.log('✅ Electricity Reading ID saved:', res.data.id);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Operator Login - Step 2 Verify OTP (saves operatorToken)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "pm.test('Operator token received', () => pm.expect(r.data.role).to.equal('ROLE_OPERATOR'));",
+            "if (r.data && r.data.token) {",
+            "  pm.collectionVariables.set('operatorToken', r.data.token);",
+            "  pm.collectionVariables.set('token', r.data.token);",
+            "}"
+          ], "type": "text/javascript" }}],
           "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operator@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "06 - Meter Readings [OPERATOR captures]",
+      "item": [
+        {
+          "name": "Capture Water Reading - May 2025",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var r = pm.response.json();",
+            "pm.test('Consumption = 35 units', () => {",
+            "  pm.expect(r.data.consumption).to.equal(35);",
+            "  pm.expect(r.data.readingMonth).to.equal(5);",
+            "  pm.expect(r.data.readingYear).to.equal(2025);",
+            "});",
+            "if (r.data) pm.collectionVariables.set('waterReadingId', r.data.id);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"meterId\": {{elecMeterId}},\n  \"previousReading\": 500.0,\n  \"currentReading\": 620.0,\n  \"readingDate\": \"2025-05-31\"\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 100.0,\n  \"currentReading\": 135.0,\n  \"readingDate\": \"2025-05-31\"\n}" }
           }
         },
         {
-          "name": "❌ Duplicate Reading (should fail)",
+          "name": "Capture Electricity Reading - May 2025",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "pm.test('Consumption = 120 kWh', () => pm.expect(r.data.consumption).to.equal(120));",
+            "if (r.data) pm.collectionVariables.set('elecReadingId', r.data.id);"
+          ], "type": "text/javascript" }}],
           "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 135.0,\n  \"currentReading\": 160.0,\n  \"readingDate\": \"2025-05-20\"\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"meterId\": {{elecMeterId}},\n  \"previousReading\": 500.0,\n  \"currentReading\": 620.0,\n  \"readingDate\": \"2025-05-31\"\n}" }
           }
         },
         {
-          "name": "❌ Current < Previous (should fail)",
+          "name": "RULE VIOLATION - Duplicate Month Reading (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Duplicate month reading rejected', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.false;",
+            "  pm.expect(r.message).to.include('already exists');",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 200.0,\n  \"currentReading\": 150.0,\n  \"readingDate\": \"2025-06-30\"\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 135.0,\n  \"currentReading\": 160.0,\n  \"readingDate\": \"2025-05-15\"\n}" }
+          }
+        },
+        {
+          "name": "RULE VIOLATION - Current Less Than Previous (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Decreasing reading rejected', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.false;",
+            "  pm.expect(r.message).to.include('greater than');",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
+            "body": { "mode": "raw", "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 400.0,\n  \"currentReading\": 300.0,\n  \"readingDate\": \"2025-07-31\"\n}" }
+          }
+        },
+        {
+          "name": "RBAC - Admin Cannot Capture Readings (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Admin blocked from capturing readings (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
+            "body": { "mode": "raw", "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 135.0,\n  \"currentReading\": 160.0,\n  \"readingDate\": \"2025-06-30\"\n}" }
           }
         },
         {
           "name": "Get All Readings",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Readings returned', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] }
-          }
-        },
-        {
-          "name": "Get Reading by ID",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/meter-readings/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","meter-readings","{{waterReadingId}}"] }
-          }
-        },
-        {
-          "name": "Get Readings by Meter",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/meter-readings/meter/{{waterMeterId}}", "host": ["{{baseUrl}}"], "path": ["api","meter-readings","meter","{{waterMeterId}}"] }
           }
         }
       ]
     },
 
     {
-      "name": "💰 Tariffs",
+      "name": "07 - Tariffs [ADMIN configures]",
       "item": [
         {
-          "name": "Get All Tariffs",
+          "name": "Switch back to Admin token",
+          "event": [{ "listen": "prerequest", "script": { "exec": [
+            "pm.collectionVariables.set('token', pm.collectionVariables.get('adminToken'));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] }
           }
         },
         {
-          "name": "Get Tariff by ID",
+          "name": "Get All Tariffs",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Seeded tariffs present', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/tariffs/1", "host": ["{{baseUrl}}"], "path": ["api","tariffs","1"] }
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] }
           }
         },
         {
           "name": "Get Active Water Tariffs",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('All returned tariffs are WATER', () => {",
+            "  pm.response.json().data.forEach(t => pm.expect(t.meterType).to.equal('WATER'));",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/tariffs/type/WATER", "host": ["{{baseUrl}}"], "path": ["api","tariffs","type","WATER"] }
           }
         },
         {
-          "name": "Get Active Electricity Tariffs",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/tariffs/type/ELECTRICITY", "host": ["{{baseUrl}}"], "path": ["api","tariffs","type","ELECTRICITY"] }
-          }
-        },
-        {
-          "name": "Create New Tariff (future date required)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    pm.collectionVariables.set('tariffId', res.data.id);",
-                  "    console.log('✅ Tariff ID saved:', res.data.id);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Create Future Tariff",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "pm.test('Future tariff created', () => pm.expect(r.data.active).to.be.true);",
+            "if (r.data) pm.collectionVariables.set('tariffId', r.data.id);"
+          ], "type": "text/javascript" }}],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Water Tier Tariff 2027\",\n  \"meterType\": \"WATER\",\n  \"tariffType\": \"TIER_BASED\",\n  \"ratePerUnit\": 650.0,\n  \"fixedCharge\": 2500.0,\n  \"vatPercentage\": 18.0,\n  \"latePaymentPenalty\": 1500.0,\n  \"effectiveFrom\": \"2027-01-01\"\n}"
-            }
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Water Revised Tariff 2027\",\n  \"meterType\": \"WATER\",\n  \"tariffType\": \"TIER_BASED\",\n  \"ratePerUnit\": 650.0,\n  \"fixedCharge\": 2500.0,\n  \"vatPercentage\": 18.0,\n  \"latePaymentPenalty\": 1500.0,\n  \"effectiveFrom\": \"2027-01-01\"\n}" }
           }
         },
         {
-          "name": "Deactivate Tariff",
+          "name": "RULE VIOLATION - Tariff With Past Date (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Past effective date rejected', () => pm.expect(pm.response.json().success).to.be.false);"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "PATCH",
-            "header": [],
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Backdated Tariff\",\n  \"meterType\": \"WATER\",\n  \"tariffType\": \"FLAT\",\n  \"ratePerUnit\": 400.0,\n  \"fixedCharge\": 1000.0,\n  \"vatPercentage\": 18.0,\n  \"latePaymentPenalty\": 500.0,\n  \"effectiveFrom\": \"2020-01-01\"\n}" }
+          }
+        },
+        {
+          "name": "RBAC - Operator Cannot Create Tariff (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Operator blocked from tariff creation (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Hack Tariff\",\n  \"meterType\": \"WATER\",\n  \"tariffType\": \"FLAT\",\n  \"ratePerUnit\": 1.0,\n  \"fixedCharge\": 0.0,\n  \"vatPercentage\": 0.0,\n  \"latePaymentPenalty\": 0.0,\n  \"effectiveFrom\": \"2027-06-01\"\n}" }
+          }
+        },
+        {
+          "name": "Deactivate Future Tariff",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Tariff deactivated', () => pm.expect(pm.response.json().data.active).to.be.false);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "PATCH", "header": [],
             "url": { "raw": "{{baseUrl}}/api/tariffs/{{tariffId}}/deactivate", "host": ["{{baseUrl}}"], "path": ["api","tariffs","{{tariffId}}","deactivate"] }
           }
         }
@@ -507,208 +655,382 @@
     },
 
     {
-      "name": "🧾 Bills",
+      "name": "08 - Login as Finance",
       "item": [
         {
-          "name": "Generate Water Bill",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    pm.collectionVariables.set('waterBillId', res.data.id);",
-                  "    pm.collectionVariables.set('waterBillRef', res.data.billReference);",
-                  "    console.log('✅ Water Bill:', res.data.billReference, '| Total:', res.data.totalAmount, 'FRW');",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Finance Login - Step 1",
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@wasac.rw\",\n  \"password\": \"Finance@1234\"\n}" }
           }
         },
         {
-          "name": "Generate Electricity Bill",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    pm.collectionVariables.set('elecBillId', res.data.id);",
-                  "    pm.collectionVariables.set('elecBillRef', res.data.billReference);",
-                  "    console.log('✅ Electricity Bill:', res.data.billReference, '| Total:', res.data.totalAmount, 'FRW');",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Finance Login - Step 2 Verify OTP (saves financeToken)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "pm.test('Finance token received', () => pm.expect(r.data.role).to.equal('ROLE_FINANCE'));",
+            "if (r.data && r.data.token) {",
+            "  pm.collectionVariables.set('financeToken', r.data.token);",
+            "  pm.collectionVariables.set('token', r.data.token);",
+            "}"
+          ], "type": "text/javascript" }}],
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{elecReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{elecReadingId}}"] }
-          }
-        },
-        {
-          "name": "❌ Duplicate Bill (should fail)",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
-          }
-        },
-        {
-          "name": "Approve Water Bill",
-          "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}","approve"] }
-          }
-        },
-        {
-          "name": "Approve Electricity Bill",
-          "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/{{elecBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{elecBillId}}","approve"] }
-          }
-        },
-        {
-          "name": "Get All Bills",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills", "host": ["{{baseUrl}}"], "path": ["api","bills"] }
-          }
-        },
-        {
-          "name": "Get Bill by ID",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}"] }
-          }
-        },
-        {
-          "name": "Get Bill by Reference",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/ref/{{waterBillRef}}", "host": ["{{baseUrl}}"], "path": ["api","bills","ref","{{waterBillRef}}"] }
-          }
-        },
-        {
-          "name": "Get Bills by Customer",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","customer","{{customerId}}"] }
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
           }
         }
       ]
     },
 
     {
-      "name": "💳 Payments",
+      "name": "09 - Bills [FINANCE generates, ADMIN+FINANCE approve]",
       "item": [
         {
-          "name": "Partial Payment – Water Bill",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    console.log('✅ Payment recorded. Remaining balance:', res.data.remainingBalance, 'FRW | Status:', res.data.billStatus);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Generate Water Bill [FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var r = pm.response.json();",
+            "pm.test('Bill generated correctly', () => {",
+            "  pm.expect(r.data.billReference).to.include('BILL-');",
+            "  pm.expect(r.data.status).to.equal('UNPAID');",
+            "  pm.expect(r.data.approved).to.be.false;",
+            "  pm.expect(r.data.totalAmount).to.be.above(0);",
+            "  pm.expect(r.data.outstandingBalance).to.equal(r.data.totalAmount);",
+            "  pm.expect(r.data.amountPaid).to.equal(0);",
+            "  console.log('Water bill total:', r.data.totalAmount, 'FRW | Ref:', r.data.billReference);",
+            "});",
+            "if (r.data) {",
+            "  pm.collectionVariables.set('waterBillId', r.data.id);",
+            "  pm.collectionVariables.set('waterBillRef', r.data.billReference);",
+            "}"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 5000.0,\n  \"paymentMethod\": \"MOBILE_MONEY\",\n  \"paymentDate\": \"2025-06-05\"\n}"
-            }
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "POST", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
           }
         },
         {
-          "name": "Full Payment – Water Bill (clears balance)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.success && res.data) {",
-                  "    console.log('✅ Bill Status:', res.data.billStatus, '| Remaining:', res.data.remainingBalance);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Generate Electricity Bill [FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "pm.test('Electricity bill generated', () => pm.expect(r.data.status).to.equal('UNPAID'));",
+            "if (r.data) {",
+            "  pm.collectionVariables.set('elecBillId', r.data.id);",
+            "  pm.collectionVariables.set('elecBillRef', r.data.billReference);",
+            "  console.log('Electricity bill total:', r.data.totalAmount, 'FRW');",
+            "}"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 99999.0,\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"paymentDate\": \"2025-06-06\"\n}"
-            }
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "POST", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{elecReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{elecReadingId}}"] }
           }
         },
         {
-          "name": "❌ Pay Already Paid Bill (should fail)",
+          "name": "RULE VIOLATION - Generate Bill Twice (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Duplicate bill rejected', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.false;",
+            "  pm.expect(r.message).to.include('already exists');",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 1000.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-07\"\n}"
-            }
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "POST", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
           }
         },
         {
-          "name": "Pay Electricity Bill",
+          "name": "RBAC - Operator Cannot Generate Bills (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Operator blocked from generating bills (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"billReference\": \"{{elecBillRef}}\",\n  \"amountPaid\": 99999.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-05\"\n}"
-            }
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+            "method": "POST", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
           }
         },
         {
-          "name": "Get All Payments",
+          "name": "Approve Water Bill [ADMIN]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Bill approved', () => pm.expect(pm.response.json().data.approved).to.be.true);"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}","approve"] }
+          }
+        },
+        {
+          "name": "Approve Electricity Bill [FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Bill approved by finance', () => pm.expect(pm.response.json().data.approved).to.be.true);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/{{elecBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{elecBillId}}","approve"] }
+          }
+        },
+        {
+          "name": "Get All Bills [FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Bills returned', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills", "host": ["{{baseUrl}}"], "path": ["api","bills"] }
+          }
+        },
+        {
+          "name": "Get Bill by Reference [FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Bill found by reference', () => {",
+            "  pm.expect(pm.response.json().data.billReference).to.equal(pm.collectionVariables.get('waterBillRef'));",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/ref/{{waterBillRef}}", "host": ["{{baseUrl}}"], "path": ["api","bills","ref","{{waterBillRef}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "10 - Login as Customer",
+      "item": [
+        {
+          "name": "Customer Login - Step 1",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@wasac.rw\",\n  \"password\": \"Customer@1234\"\n}" }
+          }
+        },
+        {
+          "name": "Customer Login - Step 2 Verify OTP (saves customerToken)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "pm.test('Customer token received', () => pm.expect(r.data.role).to.equal('ROLE_CUSTOMER'));",
+            "if (r.data && r.data.token) {",
+            "  pm.collectionVariables.set('customerToken', r.data.token);",
+            "  pm.collectionVariables.set('token', r.data.token);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "11 - Payments [CUSTOMER pays, FINANCE approves]",
+      "item": [
+        {
+          "name": "Customer Views Own Bills (allowed)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer can view bills', () => pm.response.to.have.status(200));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}"] }
+          }
+        },
+        {
+          "name": "Partial Payment - Water Bill [CUSTOMER]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var r = pm.response.json();",
+            "pm.test('Bill PARTIALLY_PAID, balance reduced', () => {",
+            "  pm.expect(r.data.billStatus).to.equal('PARTIALLY_PAID');",
+            "  pm.expect(r.data.remainingBalance).to.be.above(0);",
+            "  pm.expect(r.data.approved).to.be.false;",
+            "  console.log('Remaining after partial pay:', r.data.remainingBalance, 'FRW');",
+            "});",
+            "if (r.data) pm.collectionVariables.set('paymentId', r.data.id);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 5000.0,\n  \"paymentMethod\": \"MOBILE_MONEY\",\n  \"paymentDate\": \"2025-06-05\"\n}" }
+          }
+        },
+        {
+          "name": "Second Partial Payment [CUSTOMER]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Still PARTIALLY_PAID after second partial', () => {",
+            "  pm.expect(pm.response.json().data.billStatus).to.equal('PARTIALLY_PAID');",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 3000.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-08\"\n}" }
+          }
+        },
+        {
+          "name": "Full Payment - Clears Balance [CUSTOMER]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Bill fully PAID, balance = 0', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.data.billStatus).to.equal('PAID');",
+            "  pm.expect(r.data.remainingBalance).to.equal(0);",
+            "  console.log('Bill PAID. Total was:', r.data.amountPaid);",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 999999.0,\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"paymentDate\": \"2025-06-10\"\n}" }
+          }
+        },
+        {
+          "name": "RULE VIOLATION - Pay Already Paid Bill (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Payment on fully paid bill rejected', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.false;",
+            "  pm.expect(r.message).to.include('already fully paid');",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 1000.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-11\"\n}" }
+          }
+        },
+        {
+          "name": "RULE VIOLATION - Invalid Bill Reference (should fail 404)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Invalid reference rejected', () => pm.expect(pm.response.code).to.be.oneOf([400,404]));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"BILL-DOESNOTEXIST\",\n  \"amountPaid\": 1000.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-11\"\n}" }
+          }
+        },
+        {
+          "name": "RBAC - Finance Cannot Pay Bills (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Finance blocked from paying bills (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{elecBillRef}}\",\n  \"amountPaid\": 1000.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-05\"\n}" }
+          }
+        },
+        {
+          "name": "RBAC - Admin Cannot Pay Bills (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Admin blocked from paying bills (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{elecBillRef}}\",\n  \"amountPaid\": 1000.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-05\"\n}" }
+          }
+        },
+        {
+          "name": "Pay Electricity Bill [CUSTOMER]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Electricity bill paid', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.data.billStatus).to.equal('PAID');",
+            "  pm.expect(r.data.remainingBalance).to.equal(0);",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{elecBillRef}}\",\n  \"amountPaid\": 999999.0,\n  \"paymentMethod\": \"MOBILE_MONEY\",\n  \"paymentDate\": \"2025-06-05\"\n}" }
+          }
+        },
+        {
+          "name": "Approve Payment [FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Payment approved by Finance', () => pm.expect(pm.response.json().data.approved).to.be.true);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/payments/{{paymentId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","payments","{{paymentId}}","approve"] }
+          }
+        },
+        {
+          "name": "Customer Views Payment History (allowed)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer can view payment history', () => {",
+            "  pm.expect(pm.response.code).to.equal(200);",
+            "  pm.expect(pm.response.json().data.length).to.be.at.least(3);",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/payments/bill/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","bill","{{waterBillId}}"] }
+          }
+        },
+        {
+          "name": "RBAC - Customer Cannot View All Payments (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer blocked from viewing all payments (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
             "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] }
           }
         },
         {
-          "name": "Get Payments by Bill",
+          "name": "Finance Views All Payments [FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Finance can view all payments', () => {",
+            "  pm.expect(pm.response.code).to.equal(200);",
+            "  pm.expect(pm.response.json().data.length).to.be.at.least(4);",
+            "});"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/api/payments/bill/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","bill","{{waterBillId}}"] }
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] }
           }
         }
       ]

@@ -95,8 +95,11 @@ public class CustomerService {
 
     @Transactional
     public CustomerResponse updateStatus(Long id, CustomerStatus status) {
+        System.out.println("Updating status for customer: " + id + " to: " + status);
         Customer customer = findById(id);
         customer.setStatus(status);
+        System.out.println("Customer status updated: " + customer.getStatus());
+        System.out.println("Customer: " + customer) ;
         return toResponse(customerRepository.save(customer));
     }
 

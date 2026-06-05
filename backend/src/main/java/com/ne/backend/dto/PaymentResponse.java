@@ -18,5 +18,6 @@ public class PaymentResponse {
     private LocalDate paymentDate;
     private Double remainingBalance;
     private BillStatus billStatus;
+    private Boolean approved;
     private LocalDateTime createdAt;
 }

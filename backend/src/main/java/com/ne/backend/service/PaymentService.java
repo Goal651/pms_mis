@@ -114,6 +114,15 @@ public class PaymentService {
                 .map(p -> toResponse(p, p.getBill())).toList();
     }
 
+    @Transactional
+    public PaymentResponse approvePayment(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new com.ne.backend.exception.ResourceNotFoundException("Payment not found: " + paymentId));
+        payment.setApproved(true);
+        paymentRepository.save(payment);
+        return toResponse(payment, payment.getBill());
+    }
+
     private PaymentResponse toResponse(Payment p, Bill bill) {
         return PaymentResponse.builder()
                 .id(p.getId())
@@ -123,6 +132,7 @@ public class PaymentService {
                 .paymentDate(p.getPaymentDate())
                 .remainingBalance(bill.getOutstandingBalance())
                 .billStatus(bill.getStatus())
+                .approved(p.getApproved())
                 .createdAt(p.getCreatedAt())
                 .build();
     }

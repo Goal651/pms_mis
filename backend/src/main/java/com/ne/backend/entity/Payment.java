@@ -39,6 +39,11 @@ public class Payment {
     @Column(nullable = false)
     private LocalDate paymentDate;
 
+    /** Finance must approve the payment after it is recorded by the customer. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean approved = false;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 }

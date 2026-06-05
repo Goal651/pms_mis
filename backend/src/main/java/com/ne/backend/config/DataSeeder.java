@@ -54,7 +54,7 @@ public class DataSeeder implements CommandLineRunner {
                 .build(),
             User.builder()
                 .fullNames("Meter Operator")
-                .email("operator@wasac.rw")
+                .email("wigothehacker@gmail.com")
                 .countryCode("+250")
                 .phoneNumber("700000002")
                 .password(passwordEncoder.encode("Operator@1234"))
@@ -63,7 +63,7 @@ public class DataSeeder implements CommandLineRunner {
                 .build(),
             User.builder()
                 .fullNames("Finance Officer")
-                .email("finance@wasac.rw")
+                .email("wigohacker@gmail.com")
                 .countryCode("+250")
                 .phoneNumber("700000003")
                 .password(passwordEncoder.encode("Finance@1234"))
@@ -79,6 +79,8 @@ public class DataSeeder implements CommandLineRunner {
                 .role(Role.ROLE_CUSTOMER)
                 .status(UserStatus.ACTIVE)
                 .build()
+
+            
         );
 
         userRepository.saveAll(users);

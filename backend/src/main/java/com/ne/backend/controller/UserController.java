@@ -12,15 +12,18 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * ROLE_ADMIN only — manage users.
+ */
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@Tag(name = "User Management")
+@Tag(name = "User Management", description = "ROLE_ADMIN: manage system users")
 public class UserController {
 
     private final UserService userService;
 
-    @Operation(summary = "Get all users")
+    @Operation(summary = "Get all users [ADMIN]")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @GetMapping
     public ApiResponse<List<User>> getAll() {
@@ -28,7 +31,7 @@ public class UserController {
                 .success(true).data(userService.getAll()).build();
     }
 
-    @Operation(summary = "Get user by ID")
+    @Operation(summary = "Get user by ID [ADMIN]")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @GetMapping("/{id}")
     public ApiResponse<User> getById(@PathVariable Long id) {
@@ -36,15 +39,16 @@ public class UserController {
                 .success(true).data(userService.getById(id)).build();
     }
 
-    @Operation(summary = "Activate or deactivate a user account")
+    @Operation(summary = "Activate or deactivate a user [ADMIN]")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @PatchMapping("/{id}/status")
     public ApiResponse<User> updateStatus(@PathVariable Long id, @RequestParam UserStatus status) {
         return ApiResponse.<User>builder()
-                .success(true).message("User status updated").data(userService.updateStatus(id, status)).build();
+                .success(true).message("User status updated")
+                .data(userService.updateStatus(id, status)).build();
     }
 
-    @Operation(summary = "Delete a user")
+    @Operation(summary = "Delete a user [ADMIN]")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @DeleteMapping("/{id}")
     public ApiResponse<?> delete(@PathVariable Long id) {
