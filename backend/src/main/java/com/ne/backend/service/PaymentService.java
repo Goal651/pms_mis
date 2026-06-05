@@ -4,6 +4,7 @@ import com.ne.backend.config.JwtPrincipal;
 import com.ne.backend.dto.PaymentRequest;
 import com.ne.backend.dto.PaymentResponse;
 import com.ne.backend.entity.Bill;
+import com.ne.backend.entity.Customer;
 import com.ne.backend.entity.Notification;
 import com.ne.backend.entity.Payment;
 import com.ne.backend.enums.BillStatus;
@@ -149,6 +150,27 @@ public class PaymentService {
     public List<PaymentResponse> getAll() {
         return paymentRepository.findAll().stream()
                 .map(p -> toResponse(p, p.getBill())).toList();
+    }
+
+    /**
+     * Used by ROLE_CUSTOMER to see their full payment history.
+     * Resolves customer from JWT — no ID needed.
+     */
+    public List<PaymentResponse> getMyPayments() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (!(auth.getPrincipal() instanceof JwtPrincipal principal)) {
+            throw new AppException("Unable to resolve authenticated customer");
+        }
+
+        Customer customer = customerRepository.findByUserId(principal.getUserId())
+                .orElseThrow(() -> new AppException(
+                    "No customer profile found for your account. Contact the administrator."));
+
+        // Fetch all bills for this customer, then collect their payments
+        return billRepository.findByCustomerId(customer.getId()).stream()
+                .flatMap(bill -> paymentRepository.findByBillId(bill.getId())
+                        .stream().map(p -> toResponse(p, bill)))
+                .toList();
     }
 
     private PaymentResponse toResponse(Payment p, Bill bill) {

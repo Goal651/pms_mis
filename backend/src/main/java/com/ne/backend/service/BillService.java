@@ -32,6 +32,7 @@ public class BillService {
     private final TariffService tariffService;
     private final NotificationRepository notificationRepository;
     private final CustomerService customerService;
+    private final CustomerRepository customerRepository;
     private final EmailService emailService;
 
     /**
@@ -134,6 +135,24 @@ public class BillService {
 
     public List<BillResponse> getByCustomer(Long customerId) {
         return billRepository.findByCustomerId(customerId).stream().map(this::toResponse).toList();
+    }
+
+    /**
+     * Used by ROLE_CUSTOMER to view their own bills.
+     * Resolves the customer from the JWT userId claim — no ID guessing needed.
+     */
+    public List<BillResponse> getMyBills() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (!(auth.getPrincipal() instanceof JwtPrincipal principal)) {
+            throw new AppException("Unable to resolve authenticated customer");
+        }
+
+        Customer customer = customerRepository.findByUserId(principal.getUserId())
+                .orElseThrow(() -> new AppException(
+                    "No customer profile found for your account. Contact the administrator."));
+
+        return billRepository.findByCustomerId(customer.getId())
+                .stream().map(this::toResponse).toList();
     }
 
     public Bill findById(Long id) {

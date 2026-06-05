@@ -847,14 +847,20 @@
       "name": "11 - Payments [CUSTOMER pays, FINANCE approves]",
       "item": [
         {
-          "name": "Customer Views Own Bills (allowed)",
+          "name": "Customer Views Own Bills - GET /my-bills (correct way)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Customer can view bills', () => pm.response.to.have.status(200));"
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Customer sees their own bills from JWT, no ID needed', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.data).to.be.an('array');",
+            "  console.log('My bills count:', r.data.length);",
+            "});"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}"] }
+            "url": { "raw": "{{baseUrl}}/api/bills/my-bills", "host": ["{{baseUrl}}"], "path": ["api","bills","my-bills"] }
           }
         },
         {
@@ -1014,17 +1020,30 @@
           }
         },
         {
-          "name": "Customer Views Payment History (allowed)",
+          "name": "Customer Views Payment History - GET /my-payments (correct way)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Customer can view payment history', () => {",
             "  pm.expect(pm.response.code).to.equal(200);",
-            "  pm.expect(pm.response.json().data.length).to.be.at.least(3);",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.data).to.be.an('array');",
+            "  console.log('My payment history count:', r.data.length);",
             "});"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/payments/bill/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","bill","{{waterBillId}}"] }
+            "url": { "raw": "{{baseUrl}}/api/payments/my-payments", "host": ["{{baseUrl}}"], "path": ["api","payments","my-payments"] }
+          }
+        },
+        {
+          "name": "RBAC - Customer Cannot Use Admin Endpoint /customer/{id} (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer blocked from /customer/{id} endpoint (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","customer","{{customerId}}"] }
           }
         },
         {

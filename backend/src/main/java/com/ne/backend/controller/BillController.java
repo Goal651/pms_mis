@@ -12,16 +12,23 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Bill generation  — ROLE_FINANCE
- * Bill approval    — ROLE_ADMIN, ROLE_FINANCE
- * Viewing bills    — ROLE_ADMIN, ROLE_FINANCE, ROLE_CUSTOMER
+ * Role permissions:
  *
- * ROLE_CUSTOMER can only view (their own) bills — not generate or approve.
+ *  ROLE_FINANCE  → generate bills
+ *  ROLE_ADMIN    → approve bills
+ *  ROLE_FINANCE  → approve bills
+ *  ROLE_ADMIN    → view all bills, view by customer ID
+ *  ROLE_FINANCE  → view all bills, view by customer ID
+ *  ROLE_CUSTOMER → GET /my-bills  (own bills only, resolved via JWT)
+ *                  GET /{id}       (single bill by ID)
+ *                  GET /ref/{ref}  (single bill by reference)
+ *
+ *  ROLE_CUSTOMER must NOT use /customer/{customerId} — they use /my-bills instead.
  */
 @RestController
 @RequestMapping("/api/bills")
 @RequiredArgsConstructor
-@Tag(name = "Bill Management", description = "ROLE_FINANCE: generate and approve bills | ROLE_ADMIN: approve bills | ROLE_CUSTOMER: view bills")
+@Tag(name = "Bill Management")
 public class BillController {
 
     private final BillService billService;
@@ -44,7 +51,7 @@ public class BillController {
                 .data(billService.approveBill(id)).build();
     }
 
-    @Operation(summary = "Get all bills [ADMIN, FINANCE]")
+    @Operation(summary = "Get all bills in the system [ADMIN, FINANCE]")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE')")
     @GetMapping
     public ApiResponse<List<BillResponse>> getAll() {
@@ -52,7 +59,27 @@ public class BillController {
                 .success(true).data(billService.getAll()).build();
     }
 
-    @Operation(summary = "Get bill by ID [ADMIN, FINANCE, CUSTOMER]")
+    @Operation(summary = "Get bills for any customer by their customer ID [ADMIN, FINANCE]")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE')")
+    @GetMapping("/customer/{customerId}")
+    public ApiResponse<List<BillResponse>> getByCustomer(@PathVariable Long customerId) {
+        return ApiResponse.<List<BillResponse>>builder()
+                .success(true).data(billService.getByCustomer(customerId)).build();
+    }
+
+    @Operation(
+        summary = "Get MY bills [CUSTOMER only]",
+        description = "Returns all bills belonging to the currently logged-in customer. " +
+                      "No ID needed — resolved automatically from the JWT token."
+    )
+    @PreAuthorize("hasAuthority('ROLE_CUSTOMER')")
+    @GetMapping("/my-bills")
+    public ApiResponse<List<BillResponse>> getMyBills() {
+        return ApiResponse.<List<BillResponse>>builder()
+                .success(true).data(billService.getMyBills()).build();
+    }
+
+    @Operation(summary = "Get a single bill by ID [ADMIN, FINANCE, CUSTOMER]")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE', 'ROLE_CUSTOMER')")
     @GetMapping("/{id}")
     public ApiResponse<BillResponse> getById(@PathVariable Long id) {
@@ -60,19 +87,11 @@ public class BillController {
                 .success(true).data(billService.getBillById(id)).build();
     }
 
-    @Operation(summary = "Get bill by reference [ADMIN, FINANCE, CUSTOMER]")
+    @Operation(summary = "Get a single bill by reference number [ADMIN, FINANCE, CUSTOMER]")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE', 'ROLE_CUSTOMER')")
     @GetMapping("/ref/{reference}")
     public ApiResponse<BillResponse> getByRef(@PathVariable String reference) {
         return ApiResponse.<BillResponse>builder()
                 .success(true).data(billService.getByReference(reference)).build();
-    }
-
-    @Operation(summary = "Get all bills for a customer [ADMIN, FINANCE, CUSTOMER]")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE', 'ROLE_CUSTOMER')")
-    @GetMapping("/customer/{customerId}")
-    public ApiResponse<List<BillResponse>> getByCustomer(@PathVariable Long customerId) {
-        return ApiResponse.<List<BillResponse>>builder()
-                .success(true).data(billService.getByCustomer(customerId)).build();
     }
 }
