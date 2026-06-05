@@ -108,15 +108,16 @@
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
             "var r = pm.response.json();",
-            "pm.test('Token received with ROLE_ADMIN', () => {",
+            "pm.test('Token received with ROLE_ADMIN and userId', () => {",
             "  pm.expect(r.success).to.be.true;",
             "  pm.expect(r.data.token).to.be.a('string');",
             "  pm.expect(r.data.role).to.equal('ROLE_ADMIN');",
+            "  pm.expect(r.data.userId).to.be.a('number');",
             "});",
             "if (r.data && r.data.token) {",
             "  pm.collectionVariables.set('adminToken', r.data.token);",
             "  pm.collectionVariables.set('token', r.data.token);",
-            "  console.log('Admin token saved');",
+            "  console.log('Admin token saved. userId:', r.data.userId);",
             "}"
           ], "type": "text/javascript" }}],
           "request": {
@@ -964,6 +965,24 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
             "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{elecBillRef}}\",\n  \"amountPaid\": 1000.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-05\"\n}" }
+          }
+        },
+        {
+          "name": "OWNERSHIP - Customer2 Cannot Pay Customer1 Bill (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Cross-customer payment blocked', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.false;",
+            "  pm.expect(r.message).to.include('own bills');",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "description": "Login as a different customer and try to pay customer1's bill — should be blocked",
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{elecBillRef}}\",\n  \"amountPaid\": 100.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-05\"\n}" }
           }
         },
         {

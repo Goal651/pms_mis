@@ -29,7 +29,8 @@ public class JwtUtil {
     public String generateToken(User user) {
         return Jwts.builder()
                 .subject(user.getEmail())
-                .claim("role", user.getRole().name())
+                .claim("role",   user.getRole().name())
+                .claim("userId", user.getId())        // embedded for ownership checks
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key)
@@ -38,6 +39,17 @@ public class JwtUtil {
 
     public String extractEmail(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    public String extractRole(String token) {
+        return parseClaims(token).get("role", String.class);
+    }
+
+    public Long extractUserId(String token) {
+        Object val = parseClaims(token).get("userId");
+        if (val instanceof Integer i) return i.longValue();
+        if (val instanceof Long l)    return l;
+        return null;
     }
 
     public boolean validateToken(String token) {

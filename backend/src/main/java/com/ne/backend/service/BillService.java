@@ -1,5 +1,6 @@
 package com.ne.backend.service;
 
+import com.ne.backend.config.JwtPrincipal;
 import com.ne.backend.dto.BillResponse;
 import com.ne.backend.entity.*;
 import com.ne.backend.enums.BillStatus;
@@ -10,6 +11,8 @@ import com.ne.backend.exception.ResourceNotFoundException;
 import com.ne.backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

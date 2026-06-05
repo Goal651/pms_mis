@@ -2,7 +2,6 @@ package com.ne.backend.service;
 
 import com.ne.backend.config.JwtUtil;
 import com.ne.backend.dto.*;
-import com.ne.backend.entity.Otp;
 import com.ne.backend.entity.User;
 import com.ne.backend.enums.UserStatus;
 import com.ne.backend.exception.AppException;
@@ -15,9 +14,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.Random;
 
 @Service
 @RequiredArgsConstructor

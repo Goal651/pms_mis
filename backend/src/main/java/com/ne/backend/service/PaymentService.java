@@ -1,5 +1,6 @@
 package com.ne.backend.service;
 
+import com.ne.backend.config.JwtPrincipal;
 import com.ne.backend.dto.PaymentRequest;
 import com.ne.backend.dto.PaymentResponse;
 import com.ne.backend.entity.Bill;
@@ -8,11 +9,15 @@ import com.ne.backend.entity.Payment;
 import com.ne.backend.enums.BillStatus;
 import com.ne.backend.enums.NotificationType;
 import com.ne.backend.exception.AppException;
+import com.ne.backend.exception.ResourceNotFoundException;
 import com.ne.backend.repository.BillRepository;
+import com.ne.backend.repository.CustomerRepository;
 import com.ne.backend.repository.NotificationRepository;
 import com.ne.backend.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +34,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final BillRepository billRepository;
     private final BillService billService;
+    private final CustomerRepository customerRepository;
     private final NotificationRepository notificationRepository;
     private final EmailService emailService;
 
@@ -36,38 +42,59 @@ public class PaymentService {
     public PaymentResponse recordPayment(PaymentRequest request) {
         Bill bill = billService.findByReference(request.getBillReference());
 
+        // ── Guard: bill already fully paid ───────────────────────────────
         if (bill.getStatus() == BillStatus.PAID) {
             throw new AppException("Bill is already fully paid: " + request.getBillReference());
         }
 
-        double paying = request.getAmountPaid();
-
-        if (paying <= 0) {
+        // ── Guard: amount must be positive ───────────────────────────────
+        if (request.getAmountPaid() <= 0) {
             throw new AppException("Payment amount must be greater than zero");
         }
 
-        // Clamp to outstanding balance — no overpayment beyond what is owed
-        double effectivePay = Math.min(paying, bill.getOutstandingBalance());
+        // ── Guard: customer may only pay their OWN bills ─────────────────
+        // The JWT principal carries the userId embedded at login time.
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof JwtPrincipal principal) {
+            Long loggedInUserId = principal.getUserId();
+            Long billOwnerUserId = bill.getCustomer().getUser() != null
+                    ? bill.getCustomer().getUser().getId()
+                    : null;
 
-        // Record the payment
+            if (billOwnerUserId == null || !billOwnerUserId.equals(loggedInUserId)) {
+                throw new AppException("You can only pay your own bills");
+            }
+        }
+
+        // ── Clamp payment: never subtract below zero ─────────────────────
+        double outstanding  = bill.getOutstandingBalance();
+        double requestedPay = request.getAmountPaid();
+        double effectivePay = Math.min(requestedPay, outstanding);
+
+        // Record the payment entry
         Payment payment = Payment.builder()
                 .bill(bill)
                 .amountPaid(effectivePay)
                 .paymentMethod(request.getPaymentMethod())
                 .paymentDate(request.getPaymentDate())
+                .approved(false)
                 .build();
         paymentRepository.save(payment);
 
         // Update bill financials
-        double newAmountPaid = bill.getAmountPaid() + effectivePay;
-        double newOutstanding = bill.getOutstandingBalance() - effectivePay;
+        double newAmountPaid   = bill.getAmountPaid() + effectivePay;
+        double newOutstanding  = outstanding - effectivePay;
+
+        // Safety: floating point guard — treat anything ≤ 0.001 as fully paid
+        if (newOutstanding <= 0.001) {
+            newOutstanding = 0.0;
+        }
 
         bill.setAmountPaid(newAmountPaid);
         bill.setOutstandingBalance(newOutstanding);
 
-        if (newOutstanding <= 0.0) {
+        if (newOutstanding == 0.0) {
             bill.setStatus(BillStatus.PAID);
-            bill.setOutstandingBalance(0.0); // prevent floating point -0.0000001
 
             String monthYear = monthYearLabel(bill.getBillingMonth(), bill.getBillingYear());
             String msg = String.format(
@@ -92,15 +119,25 @@ public class PaymentService {
                     bill.getTotalAmount()
             );
 
-            log.info("Bill {} fully paid by {}", bill.getBillReference(), bill.getCustomer().getFullNames());
+            log.info("Bill {} fully PAID by customer {}", bill.getBillReference(), bill.getCustomer().getFullNames());
         } else {
             bill.setStatus(BillStatus.PARTIALLY_PAID);
+            log.info("Bill {} partially paid. Remaining: {} FRW", bill.getBillReference(), newOutstanding);
         }
 
-        // Explicitly save bill — persists balance/status changes to the DB
         billRepository.save(bill);
 
         return toResponse(payment, bill);
+    }
+
+    @Transactional
+    public PaymentResponse approvePayment(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
+        payment.setApproved(true);
+        paymentRepository.save(payment);
+        log.info("Payment {} approved by Finance", paymentId);
+        return toResponse(payment, payment.getBill());
     }
 
     public List<PaymentResponse> getByBill(Long billId) {
@@ -112,15 +149,6 @@ public class PaymentService {
     public List<PaymentResponse> getAll() {
         return paymentRepository.findAll().stream()
                 .map(p -> toResponse(p, p.getBill())).toList();
-    }
-
-    @Transactional
-    public PaymentResponse approvePayment(Long paymentId) {
-        Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new com.ne.backend.exception.ResourceNotFoundException("Payment not found: " + paymentId));
-        payment.setApproved(true);
-        paymentRepository.save(payment);
-        return toResponse(payment, payment.getBill());
     }
 
     private PaymentResponse toResponse(Payment p, Bill bill) {
@@ -143,10 +171,7 @@ public class PaymentService {
     }
 
     private String formatAmount(double amount) {
-        // Format as integer FRW if no decimal part, otherwise 2dp
-        if (amount == Math.floor(amount)) {
-            return String.valueOf((long) amount);
-        }
+        if (amount == Math.floor(amount)) return String.valueOf((long) amount);
         return String.format("%.2f", amount);
     }
 }

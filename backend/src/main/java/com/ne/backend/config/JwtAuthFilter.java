@@ -1,7 +1,5 @@
 package com.ne.backend.config;
 
-import com.ne.backend.entity.User;
-import com.ne.backend.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,13 +17,22 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
+/**
+ * JWT authentication filter.
+ *
+ * Reads the role directly from the JWT claim — no DB lookup on every request.
+ * The token already carries: subject (email), role, userId, issued-at, expiry.
+ * Spring Security uses the role claim to enforce @PreAuthorize annotations.
+ *
+ * The principal stored in the SecurityContext is the user's email (String).
+ * Services that need the full User entity fetch it from the DB using that email.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
-    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -44,22 +51,32 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
 
         if (!jwtUtil.validateToken(token)) {
-            log.warn("Invalid JWT token");
+            log.warn("Invalid or expired JWT token for request: {}", request.getRequestURI());
             filterChain.doFilter(request, response);
             return;
         }
 
-        String email = jwtUtil.extractEmail(token);
-        User user = userRepository.findByEmail(email).orElse(null);
+        // Read identity directly from JWT — no DB query
+        String email  = jwtUtil.extractEmail(token);
+        String role   = jwtUtil.extractRole(token);
+        Long   userId = jwtUtil.extractUserId(token);
 
-        if (user != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            var auth = new UsernamePasswordAuthenticationToken(
-                    user,
-                    null,
-                    List.of(new SimpleGrantedAuthority(user.getRole().name()))
-            );
+        if (email != null && role != null
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+
+            // Build a lightweight principal carrying email + userId
+            JwtPrincipal principal = new JwtPrincipal(userId, email, role);
+
+            UsernamePasswordAuthenticationToken auth =
+                    new UsernamePasswordAuthenticationToken(
+                            principal,
+                            null,
+                            List.of(new SimpleGrantedAuthority(role))
+                    );
             auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(auth);
+
+            log.debug("Authenticated [{}] with role [{}]", email, role);
         }
 
         filterChain.doFilter(request, response);
