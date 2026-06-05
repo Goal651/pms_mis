@@ -1,0 +1,127 @@
+package com.ne.backend.service;
+
+import com.ne.backend.dto.PaymentRequest;
+import com.ne.backend.dto.PaymentResponse;
+import com.ne.backend.entity.Bill;
+import com.ne.backend.entity.Notification;
+import com.ne.backend.entity.Payment;
+import com.ne.backend.enums.BillStatus;
+import com.ne.backend.enums.NotificationType;
+import com.ne.backend.exception.AppException;
+import com.ne.backend.repository.NotificationRepository;
+import com.ne.backend.repository.PaymentRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.util.List;
+import java.util.Locale;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class PaymentService {
+
+    private final PaymentRepository paymentRepository;
+    private final BillService billService;
+    private final NotificationRepository notificationRepository;
+    private final EmailService emailService;
+
+    @Transactional
+    public PaymentResponse recordPayment(PaymentRequest request) {
+        Bill bill = billService.findByReference(request.getBillReference());
+
+        if (bill.getStatus() == BillStatus.PAID) {
+            throw new AppException("Bill is already fully paid: " + request.getBillReference());
+        }
+
+        double outstanding = bill.getOutstandingBalance();
+        double paying = request.getAmountPaid();
+
+        if (paying <= 0) {
+            throw new AppException("Payment amount must be greater than zero");
+        }
+
+        // Clamp to outstanding (no overpayment)
+        double effectivePay = Math.min(paying, outstanding);
+
+        Payment payment = Payment.builder()
+                .bill(bill)
+                .amountPaid(effectivePay)
+                .paymentMethod(request.getPaymentMethod())
+                .paymentDate(request.getPaymentDate())
+                .build();
+
+        paymentRepository.save(payment);
+
+        // Update bill balance
+        bill.setAmountPaid(bill.getAmountPaid() + effectivePay);
+        double remaining = bill.getOutstandingBalance() - effectivePay;
+        bill.setOutstandingBalance(remaining);
+
+        if (remaining <= 0.0) {
+            bill.setStatus(BillStatus.PAID);
+
+            // Notify on full payment
+            String monthYear = monthYearLabel(bill.getBillingMonth(), bill.getBillingYear());
+            String msg = String.format(
+                "Dear %s, Your %s utility bill of %.2f FRW has been successfully processed.",
+                bill.getCustomer().getFullNames(), monthYear, bill.getTotalAmount()
+            );
+
+            notificationRepository.save(Notification.builder()
+                    .customer(bill.getCustomer())
+                    .bill(bill)
+                    .type(NotificationType.PAYMENT_RECEIVED)
+                    .message(msg)
+                    .sent(false)
+                    .build());
+
+            emailService.sendPaymentConfirmation(
+                bill.getCustomer().getEmail(),
+                bill.getCustomer().getFullNames(),
+                monthYear,
+                bill.getTotalAmount()
+            );
+
+            log.info("Bill {} fully paid by {}", bill.getBillReference(), bill.getCustomer().getFullNames());
+        } else {
+            bill.setStatus(BillStatus.PARTIALLY_PAID);
+        }
+
+        // bill is managed by JPA – changes will flush automatically
+        return toResponse(payment, bill);
+    }
+
+    public List<PaymentResponse> getByBill(Long billId) {
+        Bill bill = billService.findById(billId);
+        return paymentRepository.findByBillId(billId)
+                .stream().map(p -> toResponse(p, bill)).toList();
+    }
+
+    public List<PaymentResponse> getAll() {
+        return paymentRepository.findAll().stream()
+                .map(p -> toResponse(p, p.getBill())).toList();
+    }
+
+    private PaymentResponse toResponse(Payment p, Bill bill) {
+        return PaymentResponse.builder()
+                .id(p.getId())
+                .billReference(bill.getBillReference())
+                .amountPaid(p.getAmountPaid())
+                .paymentMethod(p.getPaymentMethod())
+                .paymentDate(p.getPaymentDate())
+                .remainingBalance(bill.getOutstandingBalance())
+                .billStatus(bill.getStatus())
+                .createdAt(p.getCreatedAt())
+                .build();
+    }
+
+    private String monthYearLabel(int month, int year) {
+        return LocalDate.of(year, month, 1)
+                .getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + "/" + year;
+    }
+}

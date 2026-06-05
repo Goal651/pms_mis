@@ -1,24 +1,18 @@
 package com.ne.backend.config;
 
-import com.ne.backend.entity.Deduction;
-import com.ne.backend.entity.Employee;
+import com.ne.backend.entity.Tariff;
 import com.ne.backend.entity.User;
-import com.ne.backend.enums.EmploymentStatus;
-import com.ne.backend.enums.Role;
-import com.ne.backend.enums.UserStatus;
-import com.ne.backend.repository.DeductionRepository;
-import com.ne.backend.repository.EmployeeRepository;
+import com.ne.backend.enums.*;
+import com.ne.backend.repository.TariffRepository;
 import com.ne.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.NonNull;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -26,108 +20,94 @@ import java.util.Set;
 public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;
-    private final EmployeeRepository employeeRepository;
-    private final DeductionRepository deductionRepository;
+    private final TariffRepository tariffRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public void run(String @NonNull ... args) {
-        log.info("Checking if data seeding is required...");
-
+    public void run(String... args) {
+        log.info("Running data seeder...");
         seedUsers();
-        seedDeductions();
-        seedEmployees();
-
+        seedTariffs();
         log.info("Data seeding completed.");
     }
 
     private void seedUsers() {
         if (userRepository.count() > 0) {
-            log.info("Users already seeded. Skipping.");
+            log.info("Users already exist. Skipping.");
             return;
         }
 
-        log.info("Seeding default users...");
-
-        User admin = User.builder()
-                .firstName("System")
-                .lastName("Admin")
-                .email("admin@rca.ac.rw")
-                .password(passwordEncoder.encode("Admin@1234"))
+        List<User> users = List.of(
+            User.builder()
+                .fullNames("System Admin")
+                .email("admin@wasac.rw")
                 .phoneNumber("0700000001")
-                .status(UserStatus.ACTIVE)
+                .password(passwordEncoder.encode("Admin@1234"))
                 .role(Role.ROLE_ADMIN)
-                .build();
-
-        userRepository.save(admin);
-        log.info("Default users seeded.");
-    }
-
-    private void seedDeductions() {
-        if (deductionRepository.count() > 0) {
-            log.info("Deductions already seeded. Skipping.");
-            return;
-        }
-
-        log.info("Seeding deductions...");
-
-        List<Deduction> deductions = List.of(
-                Deduction.builder().deductionName("EmployeeTax").percentage(30.0).build(),
-                Deduction.builder().deductionName("Pension").percentage(6.0).build(),
-                Deduction.builder().deductionName("MedicalInsurance").percentage(5.0).build(),
-                Deduction.builder().deductionName("Others").percentage(5.0).build(),
-                Deduction.builder().deductionName("House").percentage(14.0).build(),
-                Deduction.builder().deductionName("Transport").percentage(14.0).build()
+                .status(UserStatus.ACTIVE)
+                .build(),
+            User.builder()
+                .fullNames("Meter Operator")
+                .email("operator@wasac.rw")
+                .phoneNumber("0700000002")
+                .password(passwordEncoder.encode("Operator@1234"))
+                .role(Role.ROLE_OPERATOR)
+                .status(UserStatus.ACTIVE)
+                .build(),
+            User.builder()
+                .fullNames("Finance Officer")
+                .email("finance@wasac.rw")
+                .phoneNumber("0700000003")
+                .password(passwordEncoder.encode("Finance@1234"))
+                .role(Role.ROLE_FINANCE)
+                .status(UserStatus.ACTIVE)
+                .build(),
+            User.builder()
+                .fullNames("John Customer")
+                .email("customer@wasac.rw")
+                .phoneNumber("0700000004")
+                .password(passwordEncoder.encode("Customer@1234"))
+                .role(Role.ROLE_CUSTOMER)
+                .status(UserStatus.ACTIVE)
+                .build()
         );
 
-        deductionRepository.saveAll(deductions);
-        log.info("Deductions seeded successfully.");
+        userRepository.saveAll(users);
+        log.info("Default users seeded. Emails: admin@wasac.rw | operator@wasac.rw | finance@wasac.rw | customer@wasac.rw (passwords: <Role>@1234)");
     }
 
-    private void seedEmployees() {
-        if (employeeRepository.count() > 0) {
-            log.info("Employees already seeded. Skipping.");
+    private void seedTariffs() {
+        if (tariffRepository.count() > 0) {
+            log.info("Tariffs already exist. Skipping.");
             return;
         }
 
-        log.info("Seeding sample employees...");
+        List<Tariff> tariffs = List.of(
+            Tariff.builder()
+                .name("Water Standard Tariff 2025")
+                .meterType(MeterType.WATER)
+                .tariffType(TariffType.FLAT)
+                .ratePerUnit(500.0)        // 500 FRW per m³
+                .fixedCharge(2000.0)       // 2000 FRW fixed monthly service charge
+                .vatPercentage(18.0)       // 18% VAT
+                .latePaymentPenalty(1000.0)// 1000 FRW late penalty
+                .effectiveFrom(LocalDate.of(2025, 1, 1))
+                .active(true)
+                .build(),
+            Tariff.builder()
+                .name("Electricity Standard Tariff 2025")
+                .meterType(MeterType.ELECTRICITY)
+                .tariffType(TariffType.FLAT)
+                .ratePerUnit(200.0)        // 200 FRW per kWh
+                .fixedCharge(3000.0)       // 3000 FRW fixed monthly service charge
+                .vatPercentage(18.0)
+                .latePaymentPenalty(2000.0)
+                .effectiveFrom(LocalDate.of(2025, 1, 1))
+                .active(true)
+                .build()
+        );
 
-        // Link to the employee user
-        User javisUser = userRepository.findByEmail("javis@rca.ac.rw").orElse(null);
-
-        Employee emp1 = Employee.builder()
-                .employeeId("EMP-001")
-                .firstName("Mugabo")
-                .lastName("Javis")
-                .email("javis@rca.ac.rw")
-                .district("Kicukiro")
-                .mobile("0700000003")
-                .dateOfBirth(LocalDate.of(1990, 5, 15))
-                .department("ICT")
-                .position("Software Engineer")
-                .baseSalary(70000.0)
-                .status(EmploymentStatus.ACTIVE)
-                .joiningDate(LocalDate.of(2020, 1, 15))
-                .user(javisUser)
-                .build();
-
-        Employee emp2 = Employee.builder()
-                .employeeId("EMP-002")
-                .firstName("Michou")
-                .lastName("Michelle")
-                .email("michelle@rca.ac.rw")
-                .district("Nyarugenge")
-                .mobile("0700000004")
-                .dateOfBirth(LocalDate.of(1992, 8, 22))
-                .department("Finance")
-                .position("Accountant")
-                .baseSalary(35000.0)
-                .status(EmploymentStatus.ACTIVE)
-                .joiningDate(LocalDate.of(2021, 3, 1))
-                .user(null)
-                .build();
-
-        employeeRepository.saveAll(List.of(emp1, emp2));
-        log.info("Sample employees seeded.");
+        tariffRepository.saveAll(tariffs);
+        log.info("Default tariffs seeded (Water + Electricity).");
     }
 }

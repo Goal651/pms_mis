@@ -2,123 +2,53 @@ package com.ne.backend.controller;
 
 import com.ne.backend.dto.ApiResponse;
 import com.ne.backend.entity.User;
+import com.ne.backend.enums.UserStatus;
 import com.ne.backend.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@Slf4j
-@Tag(name = "User Management", description = "User management endpoints")
-@SecurityRequirement(name = "bearerAuth")
+@Tag(name = "User Management")
 public class UserController {
 
     private final UserService userService;
 
-    @Operation(
-            summary = "Get all users",
-            description = "Retrieves all users in the system"
-    )
-    @ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "Users retrieved successfully"
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "403",
-                    description = "Access denied"
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401",
-                    description = "Unauthorized"
-            )
-    })
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    @Operation(summary = "Get all users")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @GetMapping
-    public ApiResponse<?> getAll() {
-        log.info("Get all users request received");
-
-        return ApiResponse.builder()
-                .success(true)
-                .message("Users fetched")
-                .data(userService.getAll())
-                .build();
+    public ApiResponse<List<User>> getAll() {
+        return ApiResponse.<List<User>>builder()
+                .success(true).data(userService.getAll()).build();
     }
 
-    @Operation(
-            summary = "Get user by ID",
-            description = "Retrieves a specific user by their ID"
-    )
-    @ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "User retrieved successfully"
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "User not found"
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "403",
-                    description = "Access denied"
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401",
-                    description = "Unauthorized"
-            )
-    })
-    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Get user by ID")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @GetMapping("/{id}")
     public ApiResponse<User> getById(@PathVariable Long id) {
-        log.info("Get user by ID request received for ID: {}", id);
-
         return ApiResponse.<User>builder()
-                .success(true)
-                .message("User fetched")
-                .data(userService.getById(id))
-                .build();
+                .success(true).data(userService.getById(id)).build();
     }
 
-    @Operation(
-            summary = "Delete user",
-            description = "Deletes a user by their ID"
-    )
-    @ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "User deleted successfully"
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "User not found"
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "403",
-                    description = "Access denied"
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401",
-                    description = "Unauthorized"
-            )
-    })
-    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Activate or deactivate a user account")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PatchMapping("/{id}/status")
+    public ApiResponse<User> updateStatus(@PathVariable Long id, @RequestParam UserStatus status) {
+        return ApiResponse.<User>builder()
+                .success(true).message("User status updated").data(userService.updateStatus(id, status)).build();
+    }
+
+    @Operation(summary = "Delete a user")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @DeleteMapping("/{id}")
     public ApiResponse<?> delete(@PathVariable Long id) {
-        log.info("Delete user request received for ID: {}", id);
-
         userService.delete(id);
-
-        return ApiResponse.builder()
-                .success(true)
-                .message("User deleted")
-                .data(null)
-                .build();
+        return ApiResponse.builder().success(true).message("User deleted").build();
     }
 }
