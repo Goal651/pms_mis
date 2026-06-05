@@ -7,7 +7,7 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("pms_user");
+    const savedUser = localStorage.getItem("ubs_user");
     if (savedUser) {
       router.push("/dashboard");
     } else {
@@ -17,7 +17,7 @@ export default function Home() {
 
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
-      <p style={{ color: "var(--text-muted)", fontSize: "1.1rem" }}>Redirecting to portal...</p>
+      <p style={{ color: "var(--text-muted)", fontSize: "1.1rem" }}>Redirecting...</p>
     </div>
   );
 }

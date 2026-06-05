@@ -14,10 +14,8 @@ export default function LoginPage() {
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("pms_user");
-    if (savedUser) {
-      router.push("/dashboard");
-    }
+    const savedUser = localStorage.getItem("ubs_user");
+    if (savedUser) router.push("/dashboard");
   }, [router]);
 
   const showToast = (message: string, type: "success" | "error" | "info" = "success") => {
@@ -36,12 +34,12 @@ export default function LoginPage() {
       const data = await res.json();
       if (data.success) {
         setStep("otp");
-        showToast("OTP sent to email! (Check backend console logs too)", "info");
+        showToast("OTP sent to your email. Please check your inbox.", "info");
       } else {
         showToast(data.message || "Invalid credentials", "error");
       }
-    } catch (err) {
-      showToast("Backend Server offline or network error", "error");
+    } catch {
+      showToast("Backend server offline or network error", "error");
     }
   };
 
@@ -55,13 +53,13 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (data.success && data.data) {
-        localStorage.setItem("pms_user", JSON.stringify(data.data));
+        localStorage.setItem("ubs_user", JSON.stringify(data.data));
         showToast("Login successful!");
         router.push("/dashboard");
       } else {
         showToast(data.message || "Invalid or expired OTP", "error");
       }
-    } catch (err) {
+    } catch {
       showToast("OTP verification failed", "error");
     }
   };
@@ -70,7 +68,7 @@ export default function LoginPage() {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <header>
         <div className="app-title">
-          <span>🇷🇼</span> PMS Portal — Secondary Schools ERP
+          <span>⚡</span> Utility Billing System
         </div>
       </header>
 
@@ -86,7 +84,7 @@ export default function LoginPage() {
           <div className="glass auth-card">
             <h2 style={{ marginBottom: "0.5rem" }}>Sign In</h2>
             <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
-              Enter email and password to receive your OTP code
+              Enter your email and password to receive a one-time code
             </p>
             <form onSubmit={handleInitiateLogin}>
               <div className="form-group">
@@ -94,7 +92,7 @@ export default function LoginPage() {
                 <input
                   id="email-field"
                   type="email"
-                  placeholder="email@rca.ac.rw"
+                  placeholder="user@example.com"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -120,7 +118,7 @@ export default function LoginPage() {
           <div className="glass auth-card">
             <h2 style={{ marginBottom: "0.5rem" }}>Verify OTP</h2>
             <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
-              Check your email or backend console output for the code
+              Enter the 6-digit code sent to <strong>{email}</strong>
             </p>
             <form onSubmit={handleVerifyOtp}>
               <div className="form-group" style={{ marginBottom: "2rem" }}>
