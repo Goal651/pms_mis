@@ -14,20 +14,42 @@ public class EmailService {
     private final JavaMailSender mailSender;
 
     public void sendEmail(String to, String subject, String body) {
-        log.info("Sending email to: {} with subject: {}", to, subject);
-
         SimpleMailMessage message = new SimpleMailMessage();
-
         message.setTo(to);
         message.setSubject(subject);
         message.setText(body);
-
         try {
             mailSender.send(message);
-            log.info("Email sent successfully to: {}", to);
+            log.info("Email sent to: {}", to);
         } catch (Exception e) {
-            log.error("Failed to send email to: {}", to, e);
-            throw new RuntimeException("Failed to send email", e);
+            log.error("Failed to send email to {}: {}", to, e.getMessage());
         }
+    }
+
+    public void sendOtp(String to, String fullNames, String code) {
+        String subject = "WASAC/REG – Your Login OTP Code";
+        String body = String.format(
+            "Dear %s,\n\nYour OTP login code is: %s\n\nThis code expires in 5 minutes.\n\nDo not share this code.\n\nWASAC/REG Utility Billing System",
+            fullNames, code
+        );
+        sendEmail(to, subject, body);
+    }
+
+    public void sendBillNotification(String to, String customerName, String monthYear, double amount, String billRef) {
+        String subject = "WASAC/REG – Utility Bill Generated: " + billRef;
+        String body = String.format(
+            "Dear %s,\n\nYour %s utility bill of %.2f FRW has been successfully processed.\n\nBill Reference: %s\n\nPlease ensure payment before the due date to avoid penalties.\n\nWASAC/REG Utility Billing System",
+            customerName, monthYear, amount, billRef
+        );
+        sendEmail(to, subject, body);
+    }
+
+    public void sendPaymentConfirmation(String to, String customerName, String monthYear, double amount) {
+        String subject = "WASAC/REG – Payment Received";
+        String body = String.format(
+            "Dear %s,\n\nYour payment of %.2f FRW for the %s utility bill has been received. Your bill is now fully paid.\n\nThank you.\n\nWASAC/REG Utility Billing System",
+            customerName, monthYear, amount
+        );
+        sendEmail(to, subject, body);
     }
 }

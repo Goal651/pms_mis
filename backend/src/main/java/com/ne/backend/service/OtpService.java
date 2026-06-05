@@ -1,11 +1,14 @@
 package com.ne.backend.service;
 
 import com.ne.backend.entity.Otp;
+import com.ne.backend.entity.User;
+import com.ne.backend.exception.AppException;
 import com.ne.backend.repository.OtpRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Random;
@@ -16,7 +19,6 @@ import java.util.Random;
 public class OtpService {
 
     private final OtpRepository otpRepository;
-    private final EmailService emailService;
 
     @Value("${otp.expiration.minutes:5}")
     private int otpExpirationMinutes;
@@ -24,77 +26,43 @@ public class OtpService {
     @Value("${otp.length:6}")
     private int otpLength;
 
-    public String generateAndSendOtp(String email) {
-        log.info("Generating OTP for email: {}", email);
+    @Transactional
+    public String generateAndSaveOtp(User user) {
+        otpRepository.deleteByEmail(user.getEmail());
 
-        // Delete any existing unused OTP for this email
-        otpRepository.deleteByEmail(email);
+        String code = generateRandomCode();
 
-        // Generate random OTP
-        String otpCode = generateRandomOtp();
-
-        // Calculate expiration time
-        LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(otpExpirationMinutes);
-
-        // Save OTP
         Otp otp = Otp.builder()
-                .email(email)
-                .code(otpCode)
-                .expiresAt(expiresAt)
+                .email(user.getEmail())
+                .code(code)
+                .expiresAt(LocalDateTime.now().plusMinutes(otpExpirationMinutes))
                 .used(false)
                 .build();
 
         otpRepository.save(otp);
-        log.info("DEVELOPER NOTE: Generated OTP for {} is {}", email, otpCode);
-
-        // Send OTP via email
-        try {
-            emailService.sendEmail(
-                    email,
-                    "Your OTP Code",
-                    "Your OTP code is: " + otpCode + "\n\nThis code will expire in " + otpExpirationMinutes
-                            + " minutes.");
-            log.info("OTP sent successfully to email: {}", email);
-        } catch (Exception e) {
-            log.error("Failed to send OTP to email: {}", email, e);
-            throw new RuntimeException("Failed to send OTP. Please try again.");
-        }
-
-        return otpCode;
+        log.info("[DEV] OTP for {}: {}", user.getEmail(), code);
+        return code;
     }
 
-    public boolean validateOtp(String email, String code) {
-        log.info("Validating OTP for email: {}", email);
-
-        Otp otp = otpRepository.findByEmailAndCodeAndUsedFalse(email, code)
-                .orElse(null);
-
-        if (otp == null) {
-            log.warn("Invalid OTP or OTP not found for email: {}", email);
-            return false;
-        }
+    @Transactional
+    public void validateOtp(User user, String code) {
+        Otp otp = otpRepository.findByEmailAndCodeAndUsedFalse(user.getEmail(), code)
+                .orElseThrow(() -> new AppException("Invalid OTP code"));
 
         if (otp.getExpiresAt().isBefore(LocalDateTime.now())) {
-            log.warn("OTP expired for email: {}", email);
-            return false;
+            throw new AppException("OTP has expired. Please request a new one.");
         }
 
-        // Mark OTP as used
         otp.setUsed(true);
         otpRepository.save(otp);
-
-        log.info("OTP validated successfully for email: {}", email);
-        return true;
     }
 
-    private String generateRandomOtp() {
+    private String generateRandomCode() {
         Random random = new Random();
-        StringBuilder otp = new StringBuilder();
-
+        StringBuilder sb = new StringBuilder();
         for (int i = 0; i < otpLength; i++) {
-            otp.append(random.nextInt(10));
+            sb.append(random.nextInt(10));
         }
-
-        return otp.toString();
+        return sb.toString();
     }
 }

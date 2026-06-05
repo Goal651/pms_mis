@@ -18,17 +18,17 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiResponse<?>> handleNotFound(
-            ResourceNotFoundException ex
-    ) {
+    public ResponseEntity<ApiResponse<?>> handleNotFound(ResourceNotFoundException ex) {
         log.warn("Resource not found: {}", ex.getMessage());
-
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.builder()
-                        .success(false)
-                        .message(ex.getMessage())
-                        .data(null)
-                        .build());
+                .body(ApiResponse.builder().success(false).message(ex.getMessage()).data(null).build());
+    }
+
+    @ExceptionHandler(AppException.class)
+    public ResponseEntity<ApiResponse<?>> handleAppException(AppException ex) {
+        log.warn("Application error: {}", ex.getMessage());
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.builder().success(false).message(ex.getMessage()).data(null).build());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
