@@ -87,7 +87,7 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"password\": \"Admin@1234\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"bugiriwilson651@gmail.com\",\n  \"password\": \"Admin@1234\"\n}" }
           }
         },
         {
@@ -100,7 +100,7 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"password\": \"WrongPass@999\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"bugiriwilson651@gmail.com\",\n  \"password\": \"WrongPass@999\"\n}" }
           }
         },
         {
@@ -125,7 +125,7 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"bugiriwilson651@gmail.com\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
           }
         },
         {
@@ -432,7 +432,7 @@
           "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operator@wasac.rw\",\n  \"password\": \"Operator@1234\"\n}" } }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"wigothehacker@gmail.com\",\n  \"password\": \"Operator@1234\"\n}" } }
         },
         {
           "name": "Operator Login Step 2 - Verify OTP (saves operatorToken)",
@@ -448,7 +448,7 @@
           "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operator@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" } }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"wigothehacker@gmail.com\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" } }
         }
       ]
     },
@@ -641,7 +641,7 @@
           "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@wasac.rw\",\n  \"password\": \"Finance@1234\"\n}" } }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"wigohacker@gmail.com\",\n  \"password\": \"Finance@1234\"\n}" } }
         },
         {
           "name": "Finance Login Step 2 - Verify OTP (saves financeToken)",
@@ -657,7 +657,7 @@
           "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" } }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"wigohacker@gmail.com\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" } }
         }
       ]
     },
@@ -800,7 +800,7 @@
           "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@wasac.rw\",\n  \"password\": \"Customer@1234\"\n}" } }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"marie.uwimana@gmail.com\",\n  \"password\": \"Customer@1234\"\n}" } }
         },
         {
           "name": "Customer Login Step 2 - Verify OTP (saves customerToken)",
