@@ -53,18 +53,26 @@ public class PaymentService {
             throw new AppException("Payment amount must be greater than zero");
         }
 
+        // ── Apply late payment penalty if past due date (only once) ──────
+        // This is the correct place: penalty only applies when the customer
+        // is actually paying late, not when the bill was generated.
+        billService.applyPenaltyIfOverdue(bill);
+
         // ── Guard: customer may only pay their OWN bills ─────────────────
         // The JWT principal carries the userId embedded at login time.
+        // Fail hard if principal is missing — never silently skip ownership check.
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof JwtPrincipal principal) {
-            Long loggedInUserId = principal.getUserId();
-            Long billOwnerUserId = bill.getCustomer().getUser() != null
-                    ? bill.getCustomer().getUser().getId()
-                    : null;
+        if (auth == null || !(auth.getPrincipal() instanceof JwtPrincipal principal)) {
+            throw new AppException("Unable to verify your identity. Please log in again.");
+        }
 
-            if (billOwnerUserId == null || !billOwnerUserId.equals(loggedInUserId)) {
-                throw new AppException("You can only pay your own bills");
-            }
+        Long loggedInUserId = principal.getUserId();
+        Long billOwnerUserId = bill.getCustomer().getUser() != null
+                ? bill.getCustomer().getUser().getId()
+                : null;
+
+        if (billOwnerUserId == null || !billOwnerUserId.equals(loggedInUserId)) {
+            throw new AppException("You can only pay your own bills");
         }
 
         // ── Clamp payment: never subtract below zero ─────────────────────

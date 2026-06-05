@@ -47,7 +47,7 @@ public class EmailService {
     public void sendPaymentConfirmation(String to, String customerName, String monthYear, double amount) {
         String subject = "WASAC/REG – Payment Received";
         String body = String.format(
-            "Dear %s,\n\nYour payment of %.2f FRW for the %s utility bill has been received. Your bill is now fully paid.\n\nThank you.\n\nWASAC/REG Utility Billing System",
+            "Dear %s,\n\nYour %s utility bill of %.2f FRW has been received and fully paid.\n\nThank you.\n\nWASAC/REG Utility Billing System",
             customerName, monthYear, amount
         );
         sendEmail(to, subject, body);

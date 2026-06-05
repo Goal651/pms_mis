@@ -35,10 +35,6 @@ public class BillService {
     private final CustomerRepository customerRepository;
     private final EmailService emailService;
 
-    /**
-     * Generate a bill from a meter reading.
-     * The tariff effective on the reading date is applied.
-     */
     @Transactional
     public BillResponse generateBill(Long meterReadingId) {
         MeterReading reading = meterReadingRepository.findById(meterReadingId)
@@ -51,7 +47,7 @@ public class BillService {
             throw new AppException("Inactive customer cannot receive a bill: " + customer.getFullNames());
         }
 
-        // Rule: bill should not already exist for this reading
+        // Rule: one bill per meter reading
         if (billRepository.existsByMeterReadingId(meterReadingId)) {
             throw new AppException("A bill already exists for this meter reading");
         }
@@ -61,16 +57,22 @@ public class BillService {
                 reading.getReadingDate()
         );
 
-        double consumption = reading.getConsumption();
+        // ── Bill calculation ──────────────────────────────────────────────
+        double consumption        = reading.getConsumption();
         double consumptionCharges = consumption * tariff.getRatePerUnit();
-        double fixedCharge = tariff.getFixedCharge();
-        double subTotal = consumptionCharges + fixedCharge;
-        double vatAmount = subTotal * (tariff.getVatPercentage() / 100.0);
-        double totalAmount = subTotal + vatAmount;
+        double fixedCharge        = tariff.getFixedCharge();
+        double subTotal           = consumptionCharges + fixedCharge;
+        double vatAmount          = subTotal * (tariff.getVatPercentage() / 100.0);
+        double totalAmount        = subTotal + vatAmount;
+        // NOTE: latePaymentPenalty is NOT added here.
+        // It is only added at payment time if the bill is past its due date.
+        // See PaymentService.applyPenaltyIfOverdue()
 
-        String billRef = "BILL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        // Due date: 15th of the month following the billing month
         LocalDate dueDate = LocalDate.of(reading.getReadingYear(), reading.getReadingMonth(), 1)
                 .plusMonths(1).withDayOfMonth(15);
+
+        String billRef = "BILL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
         Bill bill = Bill.builder()
                 .billReference(billRef)
@@ -93,24 +95,53 @@ public class BillService {
 
         bill = billRepository.save(bill);
 
-        // Notification on bill generation
+        // Insert notification on bill generation
         String monthYear = monthYearLabel(reading.getReadingMonth(), reading.getReadingYear());
         String msg = buildNotificationMessage(customer.getFullNames(), monthYear, totalAmount);
 
-        Notification notification = Notification.builder()
+        notificationRepository.save(Notification.builder()
                 .customer(customer)
                 .bill(bill)
                 .type(NotificationType.BILL_GENERATED)
                 .message(msg)
                 .sent(false)
-                .build();
-        notificationRepository.save(notification);
+                .build());
 
-        // Send email
-        emailService.sendBillNotification(customer.getEmail(), customer.getFullNames(), monthYear, totalAmount, billRef);
+        emailService.sendBillNotification(
+                customer.getEmail(), customer.getFullNames(), monthYear, totalAmount, billRef);
 
-        log.info("Bill generated: {} for customer {}", billRef, customer.getFullNames());
+        log.info("Bill generated: {} | Customer: {} | Total: {} FRW | Due: {}",
+                billRef, customer.getFullNames(), totalAmount, dueDate);
         return toResponse(bill);
+    }
+
+    /**
+     * Called by PaymentService before recording a payment.
+     * If the bill is past its dueDate and not yet paid, the late payment penalty
+     * from the tariff is added ONCE to the outstanding balance.
+     * This is the correct place — penalty only kicks in when the customer is
+     * actually late (paying after the due date), not at bill generation time.
+     */
+    @Transactional
+    public void applyPenaltyIfOverdue(Bill bill) {
+        if (bill.getDueDate() == null) return;
+        if (bill.getStatus() == BillStatus.PAID) return;
+        if (bill.getTariff() == null) return;
+        if (bill.getStatus() == BillStatus.OVERDUE) return; // penalty already applied
+
+        LocalDate today = LocalDate.now();
+        if (today.isAfter(bill.getDueDate())) {
+            double penalty = bill.getTariff().getLatePaymentPenalty();
+            if (penalty > 0) {
+                bill.setTotalAmount(bill.getTotalAmount() + penalty);
+                bill.setOutstandingBalance(bill.getOutstandingBalance() + penalty);
+                bill.setStatus(BillStatus.OVERDUE);
+                billRepository.save(bill);
+
+                log.info("Late payment penalty of {} FRW applied to bill {} (overdue since {})",
+                        penalty, bill.getBillReference(), bill.getDueDate());
+            }
+        }
     }
 
     @Transactional
@@ -137,20 +168,14 @@ public class BillService {
         return billRepository.findByCustomerId(customerId).stream().map(this::toResponse).toList();
     }
 
-    /**
-     * Used by ROLE_CUSTOMER to view their own bills.
-     * Resolves the customer from the JWT userId claim — no ID guessing needed.
-     */
     public List<BillResponse> getMyBills() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (!(auth.getPrincipal() instanceof JwtPrincipal principal)) {
             throw new AppException("Unable to resolve authenticated customer");
         }
-
         Customer customer = customerRepository.findByUserId(principal.getUserId())
                 .orElseThrow(() -> new AppException(
-                    "No customer profile found for your account. Contact the administrator."));
-
+                    "No customer profile found. Contact the administrator."));
         return billRepository.findByCustomerId(customer.getId())
                 .stream().map(this::toResponse).toList();
     }
@@ -194,7 +219,6 @@ public class BillService {
     }
 
     private String buildNotificationMessage(String customerName, String monthYear, double amount) {
-        // Exact format from spec: "Dear <CustomerName>, Your <Month/Year> utility bill of <Amount> FRW has been successfully processed."
         String amtStr = (amount == Math.floor(amount))
                 ? String.valueOf((long) amount)
                 : String.format("%.2f", amount);
