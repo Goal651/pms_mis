@@ -16,5 +16,6 @@ public class CustomerResponse {
     private String phoneNumber;
     private String address;
     private CustomerStatus status;
+    private Long userId;   // linked login account
     private LocalDateTime createdAt;
 }

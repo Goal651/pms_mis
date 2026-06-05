@@ -65,6 +65,7 @@ public class AuthService {
         }
 
         String code = otpService.generateAndSaveOtp(user);
+        System.out.println("OTP code: " + code);
         emailService.sendOtp(user.getEmail(), user.getFullNames(), code);
     }
 

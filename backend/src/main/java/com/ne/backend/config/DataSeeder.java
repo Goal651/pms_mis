@@ -50,7 +50,7 @@ public class DataSeeder implements CommandLineRunner {
                 .build(),
             User.builder()
                 .fullNames("Meter Operator")
-                .email("operator@wasac.rw")
+                .email("wigothehacker@gmail.com")
                 .phoneNumber("0700000002")
                 .password(passwordEncoder.encode("Operator@1234"))
                 .role(Role.ROLE_OPERATOR)
@@ -58,7 +58,7 @@ public class DataSeeder implements CommandLineRunner {
                 .build(),
             User.builder()
                 .fullNames("Finance Officer")
-                .email("finance@wasac.rw")
+                .email("wigohacker@gmail.com")
                 .phoneNumber("0700000003")
                 .password(passwordEncoder.encode("Finance@1234"))
                 .role(Role.ROLE_FINANCE)
@@ -66,7 +66,7 @@ public class DataSeeder implements CommandLineRunner {
                 .build(),
             User.builder()
                 .fullNames("John Customer")
-                .email("customer@wasac.rw")
+                .email("nijac87120@bncinema.com")
                 .phoneNumber("0700000004")
                 .password(passwordEncoder.encode("Customer@1234"))
                 .role(Role.ROLE_CUSTOMER)

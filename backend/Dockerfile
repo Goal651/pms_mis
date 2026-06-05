@@ -1,5 +1,6 @@
 FROM maven:3.9.6-eclipse-temurin-21 AS dev
 
+
 # Set working directory inside the container
 WORKDIR /app
 

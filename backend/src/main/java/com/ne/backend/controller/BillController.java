@@ -23,6 +23,7 @@ public class BillController {
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FINANCE')")
     @PostMapping("/generate/{meterReadingId}")
     public ApiResponse<BillResponse> generate(@PathVariable Long meterReadingId) {
+        System.out.println("MeetReading id : " + meterReadingId);
         return ApiResponse.<BillResponse>builder()
                 .success(true).message("Bill generated").data(billService.generateBill(meterReadingId)).build();
     }
