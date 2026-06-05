@@ -1,0 +1,718 @@
+{
+  "info": {
+    "name": "Utility Billing System – WASAC/REG",
+    "_postman_id": "ubs-wasac-reg-2025",
+    "description": "Complete API collection for the WASAC/REG Utility Billing System.\n\nFlow:\n1. Login with any seeded user → OTP sent to email\n2. Verify OTP → token auto-saved to {{token}}\n3. All subsequent requests use Bearer {{token}} automatically\n\nSeeded users:\n- admin@wasac.rw / Admin@1234\n- operator@wasac.rw / Operator@1234\n- finance@wasac.rw / Finance@1234\n- customer@wasac.rw / Customer@1234",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "token",   "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullNames\": \"Jane Operator\",\n  \"email\": \"jane.operator@wasac.rw\",\n  \"phoneNumber\": \"0788000011\",\n  \"password\": \"Test@1234\",\n  \"role\": \"ROLE_OPERATOR\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Initiate – sends OTP)",
+          "event": [],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"password\": \"Admin@1234\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify OTP → saves token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "    pm.collectionVariables.set('token', res.data.token);",
+                  "    console.log('✅ Token saved:', res.data.token.substring(0,30) + '...');",
+                  "} else {",
+                  "    console.warn('⚠️  No token in response');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"code\": \"123456\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+
+    {
+      "name": "👤 Users",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/1", "host": ["{{baseUrl}}"], "path": ["api","users","1"] }
+          }
+        },
+        {
+          "name": "Update User Status (Activate/Deactivate)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/2/status?status=DISABLED",
+              "host": ["{{baseUrl}}"], "path": ["api","users","2","status"],
+              "query": [{ "key": "status", "value": "DISABLED" }]
+            }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/5", "host": ["{{baseUrl}}"], "path": ["api","users","5"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🏠 Customers",
+      "item": [
+        {
+          "name": "Register Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    pm.collectionVariables.set('customerId', res.data.id);",
+                  "    console.log('✅ Customer ID saved:', res.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullNames\": \"Uwimana Marie Claire\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"marie.uwimana@gmail.com\",\n  \"phoneNumber\": \"0788123456\",\n  \"address\": \"KG 123 St, Kicukiro, Kigali\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Customer 2",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullNames\": \"Habimana Jean Pierre\",\n  \"nationalId\": \"1198580098765432\",\n  \"email\": \"jp.habimana@gmail.com\",\n  \"phoneNumber\": \"0722987654\",\n  \"address\": \"KN 45 Ave, Nyarugenge, Kigali\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get All Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] }
+          }
+        },
+        {
+          "name": "Get Customer by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}"] }
+          }
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/customers/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullNames\": \"Uwimana Marie Claire\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"marie.uwimana@gmail.com\",\n  \"phoneNumber\": \"0788999888\",\n  \"address\": \"KG 200 St, Gasabo, Kigali\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Deactivate Customer",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}/status?status=INACTIVE",
+              "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}","status"],
+              "query": [{ "key": "status", "value": "INACTIVE" }]
+            }
+          }
+        },
+        {
+          "name": "Reactivate Customer",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}/status?status=ACTIVE",
+              "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}","status"],
+              "query": [{ "key": "status", "value": "ACTIVE" }]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🔧 Meters",
+      "item": [
+        {
+          "name": "Register Water Meter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    pm.collectionVariables.set('waterMeterId', res.data.id);",
+                  "    console.log('✅ Water Meter ID saved:', res.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meterNumber\": \"WTR-2025-001\",\n  \"meterType\": \"WATER\",\n  \"installationDate\": \"2025-01-15\",\n  \"customerId\": {{customerId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Electricity Meter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    pm.collectionVariables.set('elecMeterId', res.data.id);",
+                  "    console.log('✅ Electricity Meter ID saved:', res.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meterNumber\": \"ELEC-2025-001\",\n  \"meterType\": \"ELECTRICITY\",\n  \"installationDate\": \"2025-01-15\",\n  \"customerId\": {{customerId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Get All Meters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] }
+          }
+        },
+        {
+          "name": "Get Meter by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters/{{waterMeterId}}", "host": ["{{baseUrl}}"], "path": ["api","meters","{{waterMeterId}}"] }
+          }
+        },
+        {
+          "name": "Get Meters by Customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","meters","customer","{{customerId}}"] }
+          }
+        },
+        {
+          "name": "Deactivate Meter",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meters/{{waterMeterId}}/status?status=INACTIVE",
+              "host": ["{{baseUrl}}"], "path": ["api","meters","{{waterMeterId}}","status"],
+              "query": [{ "key": "status", "value": "INACTIVE" }]
+            }
+          }
+        },
+        {
+          "name": "Reactivate Meter",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meters/{{waterMeterId}}/status?status=ACTIVE",
+              "host": ["{{baseUrl}}"], "path": ["api","meters","{{waterMeterId}}","status"],
+              "query": [{ "key": "status", "value": "ACTIVE" }]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "📊 Meter Readings",
+      "item": [
+        {
+          "name": "Capture Water Reading (May 2025)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    pm.collectionVariables.set('waterReadingId', res.data.id);",
+                  "    console.log('✅ Water Reading ID saved:', res.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 100.0,\n  \"currentReading\": 135.0,\n  \"readingDate\": \"2025-05-31\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Capture Electricity Reading (May 2025)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    pm.collectionVariables.set('elecReadingId', res.data.id);",
+                  "    console.log('✅ Electricity Reading ID saved:', res.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meterId\": {{elecMeterId}},\n  \"previousReading\": 500.0,\n  \"currentReading\": 620.0,\n  \"readingDate\": \"2025-05-31\"\n}"
+            }
+          }
+        },
+        {
+          "name": "❌ Duplicate Reading (should fail)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 135.0,\n  \"currentReading\": 160.0,\n  \"readingDate\": \"2025-05-20\"\n}"
+            }
+          }
+        },
+        {
+          "name": "❌ Current < Previous (should fail)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meterId\": {{waterMeterId}},\n  \"previousReading\": 200.0,\n  \"currentReading\": 150.0,\n  \"readingDate\": \"2025-06-30\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get All Readings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] }
+          }
+        },
+        {
+          "name": "Get Reading by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","meter-readings","{{waterReadingId}}"] }
+          }
+        },
+        {
+          "name": "Get Readings by Meter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meter-readings/meter/{{waterMeterId}}", "host": ["{{baseUrl}}"], "path": ["api","meter-readings","meter","{{waterMeterId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "💰 Tariffs",
+      "item": [
+        {
+          "name": "Get All Tariffs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] }
+          }
+        },
+        {
+          "name": "Get Tariff by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs/1", "host": ["{{baseUrl}}"], "path": ["api","tariffs","1"] }
+          }
+        },
+        {
+          "name": "Get Active Water Tariffs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs/type/WATER", "host": ["{{baseUrl}}"], "path": ["api","tariffs","type","WATER"] }
+          }
+        },
+        {
+          "name": "Get Active Electricity Tariffs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs/type/ELECTRICITY", "host": ["{{baseUrl}}"], "path": ["api","tariffs","type","ELECTRICITY"] }
+          }
+        },
+        {
+          "name": "Create New Tariff (future date required)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    pm.collectionVariables.set('tariffId', res.data.id);",
+                  "    console.log('✅ Tariff ID saved:', res.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Water Tier Tariff 2027\",\n  \"meterType\": \"WATER\",\n  \"tariffType\": \"TIER_BASED\",\n  \"ratePerUnit\": 650.0,\n  \"fixedCharge\": 2500.0,\n  \"vatPercentage\": 18.0,\n  \"latePaymentPenalty\": 1500.0,\n  \"effectiveFrom\": \"2027-01-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Deactivate Tariff",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs/{{tariffId}}/deactivate", "host": ["{{baseUrl}}"], "path": ["api","tariffs","{{tariffId}}","deactivate"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🧾 Bills",
+      "item": [
+        {
+          "name": "Generate Water Bill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    pm.collectionVariables.set('waterBillId', res.data.id);",
+                  "    pm.collectionVariables.set('waterBillRef', res.data.billReference);",
+                  "    console.log('✅ Water Bill:', res.data.billReference, '| Total:', res.data.totalAmount, 'FRW');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
+          }
+        },
+        {
+          "name": "Generate Electricity Bill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    pm.collectionVariables.set('elecBillId', res.data.id);",
+                  "    pm.collectionVariables.set('elecBillRef', res.data.billReference);",
+                  "    console.log('✅ Electricity Bill:', res.data.billReference, '| Total:', res.data.totalAmount, 'FRW');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{elecReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{elecReadingId}}"] }
+          }
+        },
+        {
+          "name": "❌ Duplicate Bill (should fail)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
+          }
+        },
+        {
+          "name": "Approve Water Bill",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}","approve"] }
+          }
+        },
+        {
+          "name": "Approve Electricity Bill",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/{{elecBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{elecBillId}}","approve"] }
+          }
+        },
+        {
+          "name": "Get All Bills",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills", "host": ["{{baseUrl}}"], "path": ["api","bills"] }
+          }
+        },
+        {
+          "name": "Get Bill by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}"] }
+          }
+        },
+        {
+          "name": "Get Bill by Reference",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/ref/{{waterBillRef}}", "host": ["{{baseUrl}}"], "path": ["api","bills","ref","{{waterBillRef}}"] }
+          }
+        },
+        {
+          "name": "Get Bills by Customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","customer","{{customerId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "💳 Payments",
+      "item": [
+        {
+          "name": "Partial Payment – Water Bill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    console.log('✅ Payment recorded. Remaining balance:', res.data.remainingBalance, 'FRW | Status:', res.data.billStatus);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 5000.0,\n  \"paymentMethod\": \"MOBILE_MONEY\",\n  \"paymentDate\": \"2025-06-05\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Full Payment – Water Bill (clears balance)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "    console.log('✅ Bill Status:', res.data.billStatus, '| Remaining:', res.data.remainingBalance);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 99999.0,\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"paymentDate\": \"2025-06-06\"\n}"
+            }
+          }
+        },
+        {
+          "name": "❌ Pay Already Paid Bill (should fail)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billReference\": \"{{waterBillRef}}\",\n  \"amountPaid\": 1000.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-07\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Pay Electricity Bill",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billReference\": \"{{elecBillRef}}\",\n  \"amountPaid\": 99999.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-05\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get All Payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] }
+          }
+        },
+        {
+          "name": "Get Payments by Bill",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/payments/bill/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","bill","{{waterBillId}}"] }
+          }
+        }
+      ]
+    }
+
+  ]
+}
