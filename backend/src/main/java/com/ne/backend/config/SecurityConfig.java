@@ -27,7 +27,7 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final UserRepository userRepository;
-
+ 
     @Bean
     public UserDetailsService userDetailsService() {
         return username -> {

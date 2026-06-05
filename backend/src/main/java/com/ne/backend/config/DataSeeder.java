@@ -8,6 +8,7 @@ import com.ne.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,7 @@ public class DataSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final TariffRepository tariffRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Environment env;
 
     @Override
     public void run(String... args) {
@@ -40,9 +42,9 @@ public class DataSeeder implements CommandLineRunner {
         List<User> users = List.of(
             User.builder()
                 .fullNames("System Admin")
-                .email("admin@wasac.rw")
+                .email(env.getProperty("admin.email"))
                 .phoneNumber("0700000001")
-                .password(passwordEncoder.encode("Admin@1234"))
+                .password(passwordEncoder.encode(env.getProperty("admin.password")))
                 .role(Role.ROLE_ADMIN)
                 .status(UserStatus.ACTIVE)
                 .build(),

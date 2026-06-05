@@ -24,7 +24,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j 
 public class DatabaseRoutineInitializer {
-
+ 
     private final DataSource dataSource;
 
     @PostConstruct
