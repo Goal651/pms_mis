@@ -1,5 +1,6 @@
 package com.ne.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ne.backend.enums.Role;
 import com.ne.backend.enums.UserStatus;
 import jakarta.persistence.*;
@@ -27,9 +28,16 @@ public class User {
     @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(unique = true, nullable = false)
+    /** Country code e.g. +250 */
+    @Column(nullable = false)
+    @Builder.Default
+    private String countryCode = "+250";
+
+    /** Local phone number without country code e.g. 788123456 */
+    @Column(nullable = false)
     private String phoneNumber;
 
+    @JsonIgnore
     @Column(nullable = false)
     private String password;
 
@@ -43,4 +51,10 @@ public class User {
 
     @CreationTimestamp
     private LocalDateTime createdAt;
+
+    /** Convenience: returns the full international phone number. */
+    @Transient
+    public String getFullPhone() {
+        return countryCode + phoneNumber;
+    }
 }

@@ -41,6 +41,7 @@ public class AuthService {
         User user = User.builder()
                 .fullNames(request.getFullNames())
                 .email(request.getEmail())
+                .countryCode(request.getCountryCode())
                 .phoneNumber(request.getPhoneNumber())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(request.getRole())

@@ -172,9 +172,13 @@ public class BillService {
     }
 
     private String buildNotificationMessage(String customerName, String monthYear, double amount) {
+        // Exact format from spec: "Dear <CustomerName>, Your <Month/Year> utility bill of <Amount> FRW has been successfully processed."
+        String amtStr = (amount == Math.floor(amount))
+                ? String.valueOf((long) amount)
+                : String.format("%.2f", amount);
         return String.format(
-            "Dear %s, Your %s utility bill of %.2f FRW has been successfully processed.",
-            customerName, monthYear, amount
+            "Dear %s, Your %s utility bill of %s FRW has been successfully processed.",
+            customerName, monthYear, amtStr
         );
     }
 }

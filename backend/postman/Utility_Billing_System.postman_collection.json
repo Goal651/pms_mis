@@ -16,7 +16,7 @@
   "item": [
 
     {
-      "name": "🔐 Auth",
+      "name": "Auth",
       "item": [
         {
           "name": "Register User",
@@ -26,7 +26,7 @@
             "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullNames\": \"Jane Operator\",\n  \"email\": \"jane.operator@wasac.rw\",\n  \"phoneNumber\": \"0788000011\",\n  \"password\": \"Test@1234\",\n  \"role\": \"ROLE_OPERATOR\"\n}"
+              "raw": "{\n  \"fullNames\": \"Jane Operator\",\n  \"email\": \"jane.operator@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000011\",\n  \"password\": \"Test@1234x\",\n  \"role\": \"ROLE_OPERATOR\"\n}"
             }
           },
           "response": []

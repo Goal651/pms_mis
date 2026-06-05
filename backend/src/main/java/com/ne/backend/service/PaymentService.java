@@ -8,6 +8,7 @@ import com.ne.backend.entity.Payment;
 import com.ne.backend.enums.BillStatus;
 import com.ne.backend.enums.NotificationType;
 import com.ne.backend.exception.AppException;
+import com.ne.backend.repository.BillRepository;
 import com.ne.backend.repository.NotificationRepository;
 import com.ne.backend.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ import java.util.Locale;
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
+    private final BillRepository billRepository;
     private final BillService billService;
     private final NotificationRepository notificationRepository;
     private final EmailService emailService;
@@ -38,38 +40,41 @@ public class PaymentService {
             throw new AppException("Bill is already fully paid: " + request.getBillReference());
         }
 
-        double outstanding = bill.getOutstandingBalance();
         double paying = request.getAmountPaid();
 
         if (paying <= 0) {
             throw new AppException("Payment amount must be greater than zero");
         }
 
-        // Clamp to outstanding (no overpayment)
-        double effectivePay = Math.min(paying, outstanding);
+        // Clamp to outstanding balance — no overpayment beyond what is owed
+        double effectivePay = Math.min(paying, bill.getOutstandingBalance());
 
+        // Record the payment
         Payment payment = Payment.builder()
                 .bill(bill)
                 .amountPaid(effectivePay)
                 .paymentMethod(request.getPaymentMethod())
                 .paymentDate(request.getPaymentDate())
                 .build();
-
         paymentRepository.save(payment);
 
-        // Update bill balance
-        bill.setAmountPaid(bill.getAmountPaid() + effectivePay);
-        double remaining = bill.getOutstandingBalance() - effectivePay;
-        bill.setOutstandingBalance(remaining);
+        // Update bill financials
+        double newAmountPaid = bill.getAmountPaid() + effectivePay;
+        double newOutstanding = bill.getOutstandingBalance() - effectivePay;
 
-        if (remaining <= 0.0) {
+        bill.setAmountPaid(newAmountPaid);
+        bill.setOutstandingBalance(newOutstanding);
+
+        if (newOutstanding <= 0.0) {
             bill.setStatus(BillStatus.PAID);
+            bill.setOutstandingBalance(0.0); // prevent floating point -0.0000001
 
-            // Notify on full payment
             String monthYear = monthYearLabel(bill.getBillingMonth(), bill.getBillingYear());
             String msg = String.format(
-                "Dear %s, Your %s utility bill of %.2f FRW has been successfully processed.",
-                bill.getCustomer().getFullNames(), monthYear, bill.getTotalAmount()
+                "Dear %s, Your %s utility bill of %s FRW has been successfully processed.",
+                bill.getCustomer().getFullNames(),
+                monthYear,
+                formatAmount(bill.getTotalAmount())
             );
 
             notificationRepository.save(Notification.builder()
@@ -81,10 +86,10 @@ public class PaymentService {
                     .build());
 
             emailService.sendPaymentConfirmation(
-                bill.getCustomer().getEmail(),
-                bill.getCustomer().getFullNames(),
-                monthYear,
-                bill.getTotalAmount()
+                    bill.getCustomer().getEmail(),
+                    bill.getCustomer().getFullNames(),
+                    monthYear,
+                    bill.getTotalAmount()
             );
 
             log.info("Bill {} fully paid by {}", bill.getBillReference(), bill.getCustomer().getFullNames());
@@ -92,7 +97,9 @@ public class PaymentService {
             bill.setStatus(BillStatus.PARTIALLY_PAID);
         }
 
-        // bill is managed by JPA – changes will flush automatically
+        // Explicitly save bill — persists balance/status changes to the DB
+        billRepository.save(bill);
+
         return toResponse(payment, bill);
     }
 
@@ -123,5 +130,13 @@ public class PaymentService {
     private String monthYearLabel(int month, int year) {
         return LocalDate.of(year, month, 1)
                 .getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + "/" + year;
+    }
+
+    private String formatAmount(double amount) {
+        // Format as integer FRW if no decimal part, otherwise 2dp
+        if (amount == Math.floor(amount)) {
+            return String.valueOf((long) amount);
+        }
+        return String.format("%.2f", amount);
     }
 }

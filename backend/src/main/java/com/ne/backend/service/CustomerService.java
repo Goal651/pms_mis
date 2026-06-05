@@ -48,6 +48,7 @@ public class CustomerService {
         User user = User.builder()
                 .fullNames(request.getFullNames())
                 .email(request.getEmail())
+                .countryCode("+250")   // default Rwanda; customer portal registers locally
                 .phoneNumber(request.getPhoneNumber())
                 .password(passwordEncoder.encode(tempPassword))
                 .role(Role.ROLE_CUSTOMER)

@@ -39,35 +39,42 @@ public class DataSeeder implements CommandLineRunner {
             return;
         }
 
+        String adminEmail = env.getProperty("admin.email", "admin@wasac.rw");
+        String adminPass  = env.getProperty("admin.password", "Admin@1234");
+
         List<User> users = List.of(
             User.builder()
                 .fullNames("System Admin")
-                .email(env.getProperty("admin.email"))
-                .phoneNumber("0700000001")
-                .password(passwordEncoder.encode(env.getProperty("admin.password")))
+                .email(adminEmail)
+                .countryCode("+250")
+                .phoneNumber("700000001")
+                .password(passwordEncoder.encode(adminPass))
                 .role(Role.ROLE_ADMIN)
                 .status(UserStatus.ACTIVE)
                 .build(),
             User.builder()
                 .fullNames("Meter Operator")
-                .email("wigothehacker@gmail.com")
-                .phoneNumber("0700000002")
+                .email("operator@wasac.rw")
+                .countryCode("+250")
+                .phoneNumber("700000002")
                 .password(passwordEncoder.encode("Operator@1234"))
                 .role(Role.ROLE_OPERATOR)
                 .status(UserStatus.ACTIVE)
                 .build(),
             User.builder()
                 .fullNames("Finance Officer")
-                .email("wigohacker@gmail.com")
-                .phoneNumber("0700000003")
+                .email("finance@wasac.rw")
+                .countryCode("+250")
+                .phoneNumber("700000003")
                 .password(passwordEncoder.encode("Finance@1234"))
                 .role(Role.ROLE_FINANCE)
                 .status(UserStatus.ACTIVE)
                 .build(),
             User.builder()
                 .fullNames("John Customer")
-                .email("nijac87120@bncinema.com")
-                .phoneNumber("0700000004")
+                .email("customer@wasac.rw")
+                .countryCode("+250")
+                .phoneNumber("700000004")
                 .password(passwordEncoder.encode("Customer@1234"))
                 .role(Role.ROLE_CUSTOMER)
                 .status(UserStatus.ACTIVE)
@@ -75,7 +82,7 @@ public class DataSeeder implements CommandLineRunner {
         );
 
         userRepository.saveAll(users);
-        log.info("Default users seeded. Emails: admin@wasac.rw | operator@wasac.rw | finance@wasac.rw | customer@wasac.rw (passwords: <Role>@1234)");
+        log.info("Default users seeded.");
     }
 
     private void seedTariffs() {
@@ -89,10 +96,10 @@ public class DataSeeder implements CommandLineRunner {
                 .name("Water Standard Tariff 2025")
                 .meterType(MeterType.WATER)
                 .tariffType(TariffType.FLAT)
-                .ratePerUnit(500.0)        // 500 FRW per m³
-                .fixedCharge(2000.0)       // 2000 FRW fixed monthly service charge
-                .vatPercentage(18.0)       // 18% VAT
-                .latePaymentPenalty(1000.0)// 1000 FRW late penalty
+                .ratePerUnit(500.0)          // 500 FRW per m³
+                .fixedCharge(2000.0)         // 2000 FRW monthly service charge
+                .vatPercentage(18.0)         // 18% VAT
+                .latePaymentPenalty(1000.0)  // 1000 FRW late payment penalty
                 .effectiveFrom(LocalDate.of(2025, 1, 1))
                 .active(true)
                 .build(),
@@ -100,8 +107,8 @@ public class DataSeeder implements CommandLineRunner {
                 .name("Electricity Standard Tariff 2025")
                 .meterType(MeterType.ELECTRICITY)
                 .tariffType(TariffType.FLAT)
-                .ratePerUnit(200.0)        // 200 FRW per kWh
-                .fixedCharge(3000.0)       // 3000 FRW fixed monthly service charge
+                .ratePerUnit(200.0)          // 200 FRW per kWh
+                .fixedCharge(3000.0)         // 3000 FRW monthly service charge
                 .vatPercentage(18.0)
                 .latePaymentPenalty(2000.0)
                 .effectiveFrom(LocalDate.of(2025, 1, 1))
