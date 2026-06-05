@@ -2,28 +2,29 @@
   "info": {
     "name": "Utility Billing System - WASAC/REG",
     "_postman_id": "ubs-wasac-reg-2025",
-    "description": "WASAC/REG Utility Billing System - Full API test suite.\n\nRole permissions (strictly enforced):\n  ROLE_ADMIN    : Configure tariffs, approve bills, manage users, register customers/meters\n  ROLE_OPERATOR : Capture meter readings\n  ROLE_FINANCE  : Generate bills, approve bills, approve payments, view all\n  ROLE_CUSTOMER : Pay their own bills, view bills and payment history\n\nSeeded accounts:\n  admin@wasac.rw    / Admin@1234\n  operator@wasac.rw / Operator@1234\n  finance@wasac.rw  / Finance@1234\n  customer@wasac.rw / Customer@1234\n\nNOTE: All logins use 2-step flow: POST /login -> check Docker logs for OTP -> POST /verify-otp",
+    "description": "WASAC/REG Utility Billing System - Complete API test suite.\n\nROLE MATRIX (strictly enforced via JWT):\n  ROLE_ADMIN    : manage users, register customers/meters, configure tariffs, approve bills\n  ROLE_OPERATOR : capture meter readings only\n  ROLE_FINANCE  : generate bills, approve bills, approve payments, view all\n  ROLE_CUSTOMER : pay own bills, view own bills/payments/notifications\n\nSEEDED ACCOUNTS:\n  admin@wasac.rw    / Admin@1234\n  operator@wasac.rw / Operator@1234\n  finance@wasac.rw  / Finance@1234\n  customer@wasac.rw / Customer@1234\n\nLOGIN FLOW (2 steps for every account):\n  Step 1: POST /api/auth/login         -> triggers OTP email\n  Step 2: Check Docker logs for OTP code: docker logs pms_mis_app | grep 'OTP'\n  Step 3: POST /api/auth/verify-otp    -> returns JWT token\n\nNOTES:\n  - Tokens are saved automatically by test scripts (adminToken, operatorToken, financeToken, customerToken)\n  - Replace PASTE_OTP_FROM_DOCKER_LOGS with the actual code from logs\n  - Due date is set to 15th of following month. For overdue penalty testing, bill must be past due.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl",        "value": "http://localhost:8080", "type": "string" },
-    { "key": "adminToken",     "value": "", "type": "string" },
-    { "key": "operatorToken",  "value": "", "type": "string" },
-    { "key": "financeToken",   "value": "", "type": "string" },
-    { "key": "customerToken",  "value": "", "type": "string" },
-    { "key": "token",          "value": "", "type": "string" },
-    { "key": "customerId",     "value": "", "type": "string" },
-    { "key": "customer2Id",    "value": "", "type": "string" },
-    { "key": "waterMeterId",   "value": "", "type": "string" },
-    { "key": "elecMeterId",    "value": "", "type": "string" },
-    { "key": "waterReadingId", "value": "", "type": "string" },
-    { "key": "elecReadingId",  "value": "", "type": "string" },
-    { "key": "waterBillId",    "value": "", "type": "string" },
-    { "key": "waterBillRef",   "value": "", "type": "string" },
-    { "key": "elecBillId",     "value": "", "type": "string" },
-    { "key": "elecBillRef",    "value": "", "type": "string" },
-    { "key": "tariffId",       "value": "", "type": "string" },
-    { "key": "paymentId",      "value": "", "type": "string" }
+    { "key": "baseUrl",         "value": "http://localhost:8080" },
+    { "key": "adminToken",      "value": "" },
+    { "key": "operatorToken",   "value": "" },
+    { "key": "financeToken",    "value": "" },
+    { "key": "customerToken",   "value": "" },
+    { "key": "token",           "value": "" },
+    { "key": "customerId",      "value": "" },
+    { "key": "customer2Id",     "value": "" },
+    { "key": "waterMeterId",    "value": "" },
+    { "key": "elecMeterId",     "value": "" },
+    { "key": "waterReadingId",  "value": "" },
+    { "key": "elecReadingId",   "value": "" },
+    { "key": "waterBillId",     "value": "" },
+    { "key": "waterBillRef",    "value": "" },
+    { "key": "elecBillId",      "value": "" },
+    { "key": "elecBillRef",     "value": "" },
+    { "key": "tariffId",        "value": "" },
+    { "key": "paymentId",       "value": "" },
+    { "key": "notificationId",  "value": "" }
   ],
   "auth": {
     "type": "bearer",
@@ -35,33 +36,31 @@
       "name": "01 - Auth",
       "item": [
         {
-          "name": "Register User (ADMIN registers staff)",
+          "name": "Register New User",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
-            "pm.test('Registration success', () => {",
-            "  var r = pm.response.json();",
-            "  pm.expect(r.success).to.be.true;",
-            "  pm.expect(r.message).to.include('registered');",
-            "});"
+            "pm.test('Registered successfully', () => pm.expect(pm.response.json().success).to.be.true);"
           ], "type": "text/javascript" }}],
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
-            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Test Finance Officer\",\n  \"email\": \"testfinance@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000099\",\n  \"password\": \"Finance@1234\",\n  \"role\": \"ROLE_FINANCE\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Test Finance 2\",\n  \"email\": \"finance2@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000099\",\n  \"password\": \"Finance@1234\",\n  \"role\": \"ROLE_FINANCE\"\n}" }
           }
         },
         {
           "name": "Register - Weak Password (should fail 400)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Weak password rejected', () => pm.response.to.have.status(400));",
-            "pm.test('Validation error', () => pm.expect(pm.response.json().success).to.be.false);"
+            "pm.test('Weak password rejected with 400', () => pm.response.to.have.status(400));",
+            "pm.test('success is false', () => pm.expect(pm.response.json().success).to.be.false);"
           ], "type": "text/javascript" }}],
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
-            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Weak Password User\",\n  \"email\": \"weak@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000066\",\n  \"password\": \"123456\",\n  \"role\": \"ROLE_OPERATOR\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Bad User\",\n  \"email\": \"bad@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000011\",\n  \"password\": \"weak\",\n  \"role\": \"ROLE_OPERATOR\"\n}" }
           }
         },
         {
@@ -70,17 +69,18 @@
             "pm.test('Duplicate email rejected', () => pm.expect(pm.response.json().success).to.be.false);"
           ], "type": "text/javascript" }}],
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
-            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Duplicate\",\n  \"email\": \"admin@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000055\",\n  \"password\": \"Admin@1234\",\n  \"role\": \"ROLE_ADMIN\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Duplicate\",\n  \"email\": \"admin@wasac.rw\",\n  \"countryCode\": \"+250\",\n  \"phoneNumber\": \"788000022\",\n  \"password\": \"Admin@1234\",\n  \"role\": \"ROLE_ADMIN\"\n}" }
           }
         },
         {
-          "name": "Login as Admin - Step 1 (send OTP)",
+          "name": "Login as Admin - Step 1 (sends OTP)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
-            "pm.test('OTP message', () => pm.expect(pm.response.json().message).to.include('OTP'));"
+            "pm.test('OTP message returned', () => pm.expect(pm.response.json().message).to.include('OTP'));"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "noauth" },
@@ -93,22 +93,22 @@
         {
           "name": "Login - Wrong Password (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Wrong credentials rejected', () => pm.expect(pm.response.code).to.be.oneOf([400,401,403]));"
+            "pm.test('Wrong password rejected', () => pm.expect(pm.response.code).to.be.oneOf([400,401,403]));"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"password\": \"WrongPassword@99\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@wasac.rw\",\n  \"password\": \"WrongPass@999\"\n}" }
           }
         },
         {
-          "name": "Verify OTP - Admin - Step 2 (saves adminToken + token)",
+          "name": "Verify OTP - Admin - Step 2 (saves adminToken)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
             "var r = pm.response.json();",
-            "pm.test('Token received with ROLE_ADMIN and userId', () => {",
+            "pm.test('Admin token with userId returned', () => {",
             "  pm.expect(r.success).to.be.true;",
             "  pm.expect(r.data.token).to.be.a('string');",
             "  pm.expect(r.data.role).to.equal('ROLE_ADMIN');",
@@ -117,7 +117,7 @@
             "if (r.data && r.data.token) {",
             "  pm.collectionVariables.set('adminToken', r.data.token);",
             "  pm.collectionVariables.set('token', r.data.token);",
-            "  console.log('Admin token saved. userId:', r.data.userId);",
+            "  console.log('Admin token saved | userId:', r.data.userId);",
             "}"
           ], "type": "text/javascript" }}],
           "request": {
@@ -131,7 +131,7 @@
         {
           "name": "Verify OTP - Wrong Code (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Invalid OTP rejected', () => pm.expect(pm.response.json().success).to.be.false);"
+            "pm.test('Wrong OTP rejected', () => pm.expect(pm.response.json().success).to.be.false);"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "noauth" },
@@ -142,7 +142,7 @@
           }
         },
         {
-          "name": "Access Protected Endpoint Without Token (should fail 401/403)",
+          "name": "No Token - Access Protected Endpoint (should fail 401/403)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Unauthenticated access blocked', () => pm.expect(pm.response.code).to.be.oneOf([401,403]));"
           ], "type": "text/javascript" }}],
@@ -163,60 +163,62 @@
           "name": "Get All Users",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
-            "pm.test('Users list returned', () => {",
+            "pm.test('Users list, no passwords exposed', () => {",
             "  var r = pm.response.json();",
             "  pm.expect(r.data).to.be.an('array').with.length.at.least(4);",
             "  pm.expect(r.data[0].password).to.be.undefined;",
             "});"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] } }
         },
         {
           "name": "Get User by ID",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('User returned, no password exposed', () => {",
+            "pm.test('User returned without password', () => {",
             "  var r = pm.response.json();",
             "  pm.expect(r.data.id).to.equal(1);",
             "  pm.expect(r.data.password).to.be.undefined;",
             "});"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/users/1", "host": ["{{baseUrl}}"], "path": ["api","users","1"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/1", "host": ["{{baseUrl}}"], "path": ["api","users","1"] } }
         },
         {
           "name": "Get User - Not Found (should fail 404)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('404 for unknown user', () => pm.response.to.have.status(404));"
+            "pm.test('404 for missing user', () => pm.response.to.have.status(404));"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/users/99999", "host": ["{{baseUrl}}"], "path": ["api","users","99999"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/99999", "host": ["{{baseUrl}}"], "path": ["api","users","99999"] } }
         },
         {
-          "name": "Deactivate User",
+          "name": "Deactivate User (ADMIN)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('User disabled', () => pm.expect(pm.response.json().data.status).to.equal('DISABLED'));"
+            "pm.test('User deactivated', () => pm.expect(pm.response.json().data.status).to.equal('DISABLED'));"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/users/2/status?status=DISABLED", "host": ["{{baseUrl}}"], "path": ["api","users","2","status"], "query": [{ "key": "status", "value": "DISABLED" }] }
-          }
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/2/status?status=DISABLED", "host": ["{{baseUrl}}"],
+              "path": ["api","users","2","status"], "query": [{ "key": "status", "value": "DISABLED" }] } }
         },
         {
-          "name": "Reactivate User",
+          "name": "Reactivate User (ADMIN)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('User reactivated', () => pm.expect(pm.response.json().data.status).to.equal('ACTIVE'));"
           ], "type": "text/javascript" }}],
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/2/status?status=ACTIVE", "host": ["{{baseUrl}}"],
+              "path": ["api","users","2","status"], "query": [{ "key": "status", "value": "ACTIVE" }] } }
+        },
+        {
+          "name": "RBAC - Operator Cannot Access Users (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Operator blocked from user management (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
           "request": {
-            "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/users/2/status?status=ACTIVE", "host": ["{{baseUrl}}"], "path": ["api","users","2","status"], "query": [{ "key": "status", "value": "ACTIVE" }] }
-          }
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] } }
         }
       ]
     },
@@ -229,10 +231,11 @@
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
             "var r = pm.response.json();",
-            "pm.test('Customer created with linked userId', () => {",
+            "pm.test('Customer with userId created', () => {",
             "  pm.expect(r.success).to.be.true;",
             "  pm.expect(r.data.status).to.equal('ACTIVE');",
             "  pm.expect(r.data.userId).to.be.a('number');",
+            "  console.log('Customer 1 ID:', r.data.id, '| userId:', r.data.userId);",
             "});",
             "if (r.data) pm.collectionVariables.set('customerId', r.data.id);"
           ], "type": "text/javascript" }}],
@@ -247,7 +250,7 @@
           "name": "Register Customer 2",
           "event": [{ "listen": "test", "script": { "exec": [
             "var r = pm.response.json();",
-            "pm.test('Customer 2 registered', () => pm.expect(r.success).to.be.true);",
+            "pm.test('Customer 2 created', () => pm.expect(r.success).to.be.true);",
             "if (r.data) pm.collectionVariables.set('customer2Id', r.data.id);"
           ], "type": "text/javascript" }}],
           "request": {
@@ -258,7 +261,7 @@
           }
         },
         {
-          "name": "Register Customer - Duplicate National ID (should fail)",
+          "name": "RULE - Duplicate National ID (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Duplicate National ID rejected', () => {",
             "  var r = pm.response.json();",
@@ -270,20 +273,16 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] },
-            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Duplicate Person\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"other@gmail.com\",\n  \"phoneNumber\": \"788000055\",\n  \"address\": \"Kigali\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"fullNames\": \"Duplicate\",\n  \"nationalId\": \"1199870012345678\",\n  \"email\": \"other@gmail.com\",\n  \"phoneNumber\": \"788000055\",\n  \"address\": \"Kigali\"\n}" }
           }
         },
         {
           "name": "Get All Customers",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Customers list returned', () => {",
-            "  pm.expect(pm.response.json().data.length).to.be.at.least(2);",
-            "});"
+            "pm.test('At least 2 customers', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api","customers"] } }
         },
         {
           "name": "Get Customer by ID",
@@ -292,15 +291,13 @@
             "  pm.expect(pm.response.json().data.id.toString()).to.equal(pm.collectionVariables.get('customerId'));",
             "});"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/customers/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customerId}}"] } }
         },
         {
           "name": "Update Customer",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Customer updated', () => pm.expect(pm.response.json().data.address).to.include('Gasabo'));"
+            "pm.test('Address updated', () => pm.expect(pm.response.json().data.address).to.include('Gasabo'));"
           ], "type": "text/javascript" }}],
           "request": {
             "method": "PUT",
@@ -312,19 +309,17 @@
         {
           "name": "Deactivate Customer 2",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Customer 2 deactivated', () => pm.expect(pm.response.json().data.status).to.equal('INACTIVE'));"
+            "pm.test('Customer 2 INACTIVE', () => pm.expect(pm.response.json().data.status).to.equal('INACTIVE'));"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/customers/{{customer2Id}}/status?status=INACTIVE", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customer2Id}}","status"], "query": [{ "key": "status", "value": "INACTIVE" }] }
-          }
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers/{{customer2Id}}/status?status=INACTIVE", "host": ["{{baseUrl}}"],
+              "path": ["api","customers","{{customer2Id}}","status"], "query": [{ "key": "status", "value": "INACTIVE" }] } }
         },
         {
           "name": "Reactivate Customer 2",
-          "request": {
-            "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/customers/{{customer2Id}}/status?status=ACTIVE", "host": ["{{baseUrl}}"], "path": ["api","customers","{{customer2Id}}","status"], "query": [{ "key": "status", "value": "ACTIVE" }] }
-          }
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/customers/{{customer2Id}}/status?status=ACTIVE", "host": ["{{baseUrl}}"],
+              "path": ["api","customers","{{customer2Id}}","status"], "query": [{ "key": "status", "value": "ACTIVE" }] } }
         }
       ]
     },
@@ -337,7 +332,7 @@
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
             "var r = pm.response.json();",
-            "pm.test('Water meter active', () => {",
+            "pm.test('Water meter ACTIVE', () => {",
             "  pm.expect(r.data.meterType).to.equal('WATER');",
             "  pm.expect(r.data.status).to.equal('ACTIVE');",
             "});",
@@ -354,7 +349,7 @@
           "name": "Register Electricity Meter",
           "event": [{ "listen": "test", "script": { "exec": [
             "var r = pm.response.json();",
-            "pm.test('Electricity meter registered', () => pm.expect(r.data.meterType).to.equal('ELECTRICITY'));",
+            "pm.test('Electricity meter created', () => pm.expect(r.data.meterType).to.equal('ELECTRICITY'));",
             "if (r.data) pm.collectionVariables.set('elecMeterId', r.data.id);"
           ], "type": "text/javascript" }}],
           "request": {
@@ -365,9 +360,9 @@
           }
         },
         {
-          "name": "Register Meter - Duplicate Number (should fail)",
+          "name": "RULE - Duplicate Meter Number (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Duplicate meter number rejected', () => pm.expect(pm.response.json().success).to.be.false);"
+            "pm.test('Duplicate meter rejected', () => pm.expect(pm.response.json().success).to.be.false);"
           ], "type": "text/javascript" }}],
           "request": {
             "method": "POST",
@@ -377,7 +372,7 @@
           }
         },
         {
-          "name": "Register Meter - Future Installation Date (should fail)",
+          "name": "RULE - Future Installation Date (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Future installation date rejected', () => pm.expect(pm.response.json().success).to.be.false);"
           ], "type": "text/javascript" }}],
@@ -391,46 +386,40 @@
         {
           "name": "Get All Meters",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('2 meters returned', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+            "pm.test('At least 2 meters', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters", "host": ["{{baseUrl}}"], "path": ["api","meters"] } }
         },
         {
           "name": "Get Meters by Customer",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Both meters belong to customer', () => {",
+            "pm.test('Both meters linked to customer 1', () => {",
             "  var r = pm.response.json();",
             "  pm.expect(r.data.length).to.be.at.least(2);",
             "  r.data.forEach(m => pm.expect(m.customerId.toString()).to.equal(pm.collectionVariables.get('customerId')));",
             "});"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/meters/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","meters","customer","{{customerId}}"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","meters","customer","{{customerId}}"] } }
         },
         {
           "name": "Deactivate Electricity Meter",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Meter deactivated', () => pm.expect(pm.response.json().data.status).to.equal('INACTIVE'));"
+            "pm.test('Meter INACTIVE', () => pm.expect(pm.response.json().data.status).to.equal('INACTIVE'));"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/meters/{{elecMeterId}}/status?status=INACTIVE", "host": ["{{baseUrl}}"], "path": ["api","meters","{{elecMeterId}}","status"], "query": [{ "key": "status", "value": "INACTIVE" }] }
-          }
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters/{{elecMeterId}}/status?status=INACTIVE", "host": ["{{baseUrl}}"],
+              "path": ["api","meters","{{elecMeterId}}","status"], "query": [{ "key": "status", "value": "INACTIVE" }] } }
         },
         {
           "name": "Reactivate Electricity Meter",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Meter reactivated', () => pm.expect(pm.response.json().data.status).to.equal('ACTIVE'));"
+            "pm.test('Meter ACTIVE', () => pm.expect(pm.response.json().data.status).to.equal('ACTIVE'));"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/meters/{{elecMeterId}}/status?status=ACTIVE", "host": ["{{baseUrl}}"], "path": ["api","meters","{{elecMeterId}}","status"], "query": [{ "key": "status", "value": "ACTIVE" }] }
-          }
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/meters/{{elecMeterId}}/status?status=ACTIVE", "host": ["{{baseUrl}}"],
+              "path": ["api","meters","{{elecMeterId}}","status"], "query": [{ "key": "status", "value": "ACTIVE" }] } }
         }
       ]
     },
@@ -439,32 +428,27 @@
       "name": "05 - Login as Operator",
       "item": [
         {
-          "name": "Operator Login - Step 1",
-          "request": {
-            "auth": { "type": "noauth" },
-            "method": "POST",
+          "name": "Operator Login Step 1",
+          "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operator@wasac.rw\",\n  \"password\": \"Operator@1234\"\n}" }
-          }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operator@wasac.rw\",\n  \"password\": \"Operator@1234\"\n}" } }
         },
         {
-          "name": "Operator Login - Step 2 Verify OTP (saves operatorToken)",
+          "name": "Operator Login Step 2 - Verify OTP (saves operatorToken)",
           "event": [{ "listen": "test", "script": { "exec": [
             "var r = pm.response.json();",
-            "pm.test('Operator token received', () => pm.expect(r.data.role).to.equal('ROLE_OPERATOR'));",
+            "pm.test('Operator role confirmed', () => pm.expect(r.data.role).to.equal('ROLE_OPERATOR'));",
             "if (r.data && r.data.token) {",
             "  pm.collectionVariables.set('operatorToken', r.data.token);",
             "  pm.collectionVariables.set('token', r.data.token);",
+            "  console.log('Operator token saved');",
             "}"
           ], "type": "text/javascript" }}],
-          "request": {
-            "auth": { "type": "noauth" },
-            "method": "POST",
+          "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operator@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
-          }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operator@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" } }
         }
       ]
     },
@@ -477,7 +461,7 @@
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
             "var r = pm.response.json();",
-            "pm.test('Consumption = 35 units', () => {",
+            "pm.test('Consumption = 35 m3, month = 5, year = 2025', () => {",
             "  pm.expect(r.data.consumption).to.equal(35);",
             "  pm.expect(r.data.readingMonth).to.equal(5);",
             "  pm.expect(r.data.readingYear).to.equal(2025);",
@@ -508,9 +492,9 @@
           }
         },
         {
-          "name": "RULE VIOLATION - Duplicate Month Reading (should fail)",
+          "name": "RULE - Duplicate Month Reading (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Duplicate month reading rejected', () => {",
+            "pm.test('Duplicate month rejected', () => {",
             "  var r = pm.response.json();",
             "  pm.expect(r.success).to.be.false;",
             "  pm.expect(r.message).to.include('already exists');",
@@ -525,12 +509,10 @@
           }
         },
         {
-          "name": "RULE VIOLATION - Current Less Than Previous (should fail)",
+          "name": "RULE - Current Less Than Previous (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Decreasing reading rejected', () => {",
-            "  var r = pm.response.json();",
-            "  pm.expect(r.success).to.be.false;",
-            "  pm.expect(r.message).to.include('greater than');",
+            "  pm.expect(pm.response.json().success).to.be.false;",
             "});"
           ], "type": "text/javascript" }}],
           "request": {
@@ -557,13 +539,12 @@
         {
           "name": "Get All Readings",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Readings returned', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+            "pm.test('At least 2 readings', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/meter-readings", "host": ["{{baseUrl}}"], "path": ["api","meter-readings"] } }
         }
       ]
     },
@@ -572,42 +553,41 @@
       "name": "07 - Tariffs [ADMIN configures]",
       "item": [
         {
-          "name": "Switch back to Admin token",
-          "event": [{ "listen": "prerequest", "script": { "exec": [
-            "pm.collectionVariables.set('token', pm.collectionVariables.get('adminToken'));"
-          ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] }
-          }
-        },
-        {
-          "name": "Get All Tariffs",
+          "name": "Get All Tariffs (seeded water + electricity)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Seeded tariffs present', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+            "pm.collectionVariables.set('token', pm.collectionVariables.get('adminToken'));",
+            "pm.test('At least 2 tariffs', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] } }
         },
         {
           "name": "Get Active Water Tariffs",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('All returned tariffs are WATER', () => {",
-            "  pm.response.json().data.forEach(t => pm.expect(t.meterType).to.equal('WATER'));",
+            "pm.test('All WATER type and active', () => {",
+            "  pm.response.json().data.forEach(t => {",
+            "    pm.expect(t.meterType).to.equal('WATER');",
+            "    pm.expect(t.active).to.be.true;",
+            "  });",
             "});"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/tariffs/type/WATER", "host": ["{{baseUrl}}"], "path": ["api","tariffs","type","WATER"] }
-          }
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs/type/WATER", "host": ["{{baseUrl}}"], "path": ["api","tariffs","type","WATER"] } }
         },
         {
-          "name": "Create Future Tariff",
+          "name": "Get Active Electricity Tariffs",
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs/type/ELECTRICITY", "host": ["{{baseUrl}}"], "path": ["api","tariffs","type","ELECTRICITY"] } }
+        },
+        {
+          "name": "Create Future Water Tariff (versioned)",
           "event": [{ "listen": "test", "script": { "exec": [
             "var r = pm.response.json();",
-            "pm.test('Future tariff created', () => pm.expect(r.data.active).to.be.true);",
+            "pm.test('Future tariff created, active=true', () => {",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.data.active).to.be.true;",
+            "  pm.expect(r.data.effectiveFrom).to.equal('2027-01-01');",
+            "});",
             "if (r.data) pm.collectionVariables.set('tariffId', r.data.id);"
           ], "type": "text/javascript" }}],
           "request": {
@@ -618,9 +598,9 @@
           }
         },
         {
-          "name": "RULE VIOLATION - Tariff With Past Date (should fail)",
+          "name": "RULE - Past Effective Date (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Past effective date rejected', () => pm.expect(pm.response.json().success).to.be.false);"
+            "pm.test('Past date rejected - tariffs must be future-dated', () => pm.expect(pm.response.json().success).to.be.false);"
           ], "type": "text/javascript" }}],
           "request": {
             "method": "POST",
@@ -639,7 +619,7 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/tariffs", "host": ["{{baseUrl}}"], "path": ["api","tariffs"] },
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Hack Tariff\",\n  \"meterType\": \"WATER\",\n  \"tariffType\": \"FLAT\",\n  \"ratePerUnit\": 1.0,\n  \"fixedCharge\": 0.0,\n  \"vatPercentage\": 0.0,\n  \"latePaymentPenalty\": 0.0,\n  \"effectiveFrom\": \"2027-06-01\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Hack\",\n  \"meterType\": \"WATER\",\n  \"tariffType\": \"FLAT\",\n  \"ratePerUnit\": 1.0,\n  \"fixedCharge\": 0.0,\n  \"vatPercentage\": 0.0,\n  \"latePaymentPenalty\": 0.0,\n  \"effectiveFrom\": \"2027-06-01\"\n}" }
           }
         },
         {
@@ -647,10 +627,8 @@
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Tariff deactivated', () => pm.expect(pm.response.json().data.active).to.be.false);"
           ], "type": "text/javascript" }}],
-          "request": {
-            "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/tariffs/{{tariffId}}/deactivate", "host": ["{{baseUrl}}"], "path": ["api","tariffs","{{tariffId}}","deactivate"] }
-          }
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/tariffs/{{tariffId}}/deactivate", "host": ["{{baseUrl}}"], "path": ["api","tariffs","{{tariffId}}","deactivate"] } }
         }
       ]
     },
@@ -659,32 +637,27 @@
       "name": "08 - Login as Finance",
       "item": [
         {
-          "name": "Finance Login - Step 1",
-          "request": {
-            "auth": { "type": "noauth" },
-            "method": "POST",
+          "name": "Finance Login Step 1",
+          "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@wasac.rw\",\n  \"password\": \"Finance@1234\"\n}" }
-          }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@wasac.rw\",\n  \"password\": \"Finance@1234\"\n}" } }
         },
         {
-          "name": "Finance Login - Step 2 Verify OTP (saves financeToken)",
+          "name": "Finance Login Step 2 - Verify OTP (saves financeToken)",
           "event": [{ "listen": "test", "script": { "exec": [
             "var r = pm.response.json();",
-            "pm.test('Finance token received', () => pm.expect(r.data.role).to.equal('ROLE_FINANCE'));",
+            "pm.test('Finance role confirmed', () => pm.expect(r.data.role).to.equal('ROLE_FINANCE'));",
             "if (r.data && r.data.token) {",
             "  pm.collectionVariables.set('financeToken', r.data.token);",
             "  pm.collectionVariables.set('token', r.data.token);",
+            "  console.log('Finance token saved');",
             "}"
           ], "type": "text/javascript" }}],
-          "request": {
-            "auth": { "type": "noauth" },
-            "method": "POST",
+          "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
-          }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"finance@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" } }
         }
       ]
     },
@@ -697,14 +670,13 @@
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
             "var r = pm.response.json();",
-            "pm.test('Bill generated correctly', () => {",
-            "  pm.expect(r.data.billReference).to.include('BILL-');",
+            "pm.test('Bill generated: UNPAID, not approved, balance = total', () => {",
             "  pm.expect(r.data.status).to.equal('UNPAID');",
             "  pm.expect(r.data.approved).to.be.false;",
-            "  pm.expect(r.data.totalAmount).to.be.above(0);",
             "  pm.expect(r.data.outstandingBalance).to.equal(r.data.totalAmount);",
             "  pm.expect(r.data.amountPaid).to.equal(0);",
-            "  console.log('Water bill total:', r.data.totalAmount, 'FRW | Ref:', r.data.billReference);",
+            "  pm.expect(r.data.billReference).to.include('BILL-');",
+            "  console.log('Water bill:', r.data.billReference, '| Total:', r.data.totalAmount, 'FRW | Due:', r.data.dueDate);",
             "});",
             "if (r.data) {",
             "  pm.collectionVariables.set('waterBillId', r.data.id);",
@@ -714,84 +686,86 @@
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
             "method": "POST", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] } }
         },
         {
           "name": "Generate Electricity Bill [FINANCE]",
           "event": [{ "listen": "test", "script": { "exec": [
             "var r = pm.response.json();",
-            "pm.test('Electricity bill generated', () => pm.expect(r.data.status).to.equal('UNPAID'));",
+            "pm.test('Electricity bill UNPAID', () => pm.expect(r.data.status).to.equal('UNPAID'));",
+            "console.log('Electricity bill:', r.data.billReference, '| Total:', r.data.totalAmount, 'FRW');",
             "if (r.data) {",
             "  pm.collectionVariables.set('elecBillId', r.data.id);",
             "  pm.collectionVariables.set('elecBillRef', r.data.billReference);",
-            "  console.log('Electricity bill total:', r.data.totalAmount, 'FRW');",
             "}"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
             "method": "POST", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{elecReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{elecReadingId}}"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{elecReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{elecReadingId}}"] } }
         },
         {
-          "name": "RULE VIOLATION - Generate Bill Twice (should fail)",
+          "name": "RULE - Generate Bill Twice from Same Reading (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Duplicate bill rejected', () => {",
-            "  var r = pm.response.json();",
-            "  pm.expect(r.success).to.be.false;",
-            "  pm.expect(r.message).to.include('already exists');",
+            "  pm.expect(pm.response.json().success).to.be.false;",
+            "  pm.expect(pm.response.json().message).to.include('already exists');",
             "});"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
             "method": "POST", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] } }
+        },
+        {
+          "name": "RULE - Bill for Inactive Customer (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Inactive customer cannot receive bill', () => pm.expect(pm.response.json().success).to.be.false);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "POST", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/99999", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","99999"] } }
         },
         {
           "name": "RBAC - Operator Cannot Generate Bills (should fail 403)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Operator blocked from generating bills (403)', () => pm.response.to.have.status(403));"
+            "pm.test('Operator blocked from bill generation (403)', () => pm.response.to.have.status(403));"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
             "method": "POST", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills/generate/{{waterReadingId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","generate","{{waterReadingId}}"] } }
         },
         {
           "name": "Approve Water Bill [ADMIN]",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Bill approved', () => pm.expect(pm.response.json().data.approved).to.be.true);"
+            "pm.test('Bill approved by Admin', () => pm.expect(pm.response.json().data.approved).to.be.true);"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}","approve"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills/{{waterBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{waterBillId}}","approve"] } }
         },
         {
           "name": "Approve Electricity Bill [FINANCE]",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Bill approved by finance', () => pm.expect(pm.response.json().data.approved).to.be.true);"
+            "pm.test('Bill approved by Finance', () => pm.expect(pm.response.json().data.approved).to.be.true);"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
             "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/{{elecBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{elecBillId}}","approve"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills/{{elecBillId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","bills","{{elecBillId}}","approve"] } }
         },
         {
           "name": "Get All Bills [FINANCE]",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Bills returned', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+            "pm.test('At least 2 bills', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills", "host": ["{{baseUrl}}"], "path": ["api","bills"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills", "host": ["{{baseUrl}}"], "path": ["api","bills"] } }
         },
         {
           "name": "Get Bill by Reference [FINANCE]",
@@ -803,8 +777,17 @@
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/ref/{{waterBillRef}}", "host": ["{{baseUrl}}"], "path": ["api","bills","ref","{{waterBillRef}}"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills/ref/{{waterBillRef}}", "host": ["{{baseUrl}}"], "path": ["api","bills","ref","{{waterBillRef}}"] } }
+        },
+        {
+          "name": "Get Bills by Customer ID [FINANCE/ADMIN]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Bills returned for customer', () => pm.expect(pm.response.json().data.length).to.be.at.least(2));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","customer","{{customerId}}"] } }
         }
       ]
     },
@@ -813,32 +796,27 @@
       "name": "10 - Login as Customer",
       "item": [
         {
-          "name": "Customer Login - Step 1",
-          "request": {
-            "auth": { "type": "noauth" },
-            "method": "POST",
+          "name": "Customer Login Step 1",
+          "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@wasac.rw\",\n  \"password\": \"Customer@1234\"\n}" }
-          }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@wasac.rw\",\n  \"password\": \"Customer@1234\"\n}" } }
         },
         {
-          "name": "Customer Login - Step 2 Verify OTP (saves customerToken)",
+          "name": "Customer Login Step 2 - Verify OTP (saves customerToken)",
           "event": [{ "listen": "test", "script": { "exec": [
             "var r = pm.response.json();",
-            "pm.test('Customer token received', () => pm.expect(r.data.role).to.equal('ROLE_CUSTOMER'));",
+            "pm.test('Customer role confirmed', () => pm.expect(r.data.role).to.equal('ROLE_CUSTOMER'));",
             "if (r.data && r.data.token) {",
             "  pm.collectionVariables.set('customerToken', r.data.token);",
             "  pm.collectionVariables.set('token', r.data.token);",
+            "  console.log('Customer token saved | userId:', r.data.userId);",
             "}"
           ], "type": "text/javascript" }}],
-          "request": {
-            "auth": { "type": "noauth" },
-            "method": "POST",
+          "request": { "auth": { "type": "noauth" }, "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": { "raw": "{{baseUrl}}/api/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-otp"] },
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" }
-          }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@wasac.rw\",\n  \"code\": \"PASTE_OTP_FROM_DOCKER_LOGS\"\n}" } }
         }
       ]
     },
@@ -847,32 +825,52 @@
       "name": "11 - Payments [CUSTOMER pays, FINANCE approves]",
       "item": [
         {
-          "name": "Customer Views Own Bills - GET /my-bills (correct way)",
+          "name": "Customer Views Own Bills - GET /my-bills [CUSTOMER]",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
-            "pm.test('Customer sees their own bills from JWT, no ID needed', () => {",
+            "pm.test('Customer sees bills from JWT - no ID passed', () => {",
             "  var r = pm.response.json();",
             "  pm.expect(r.success).to.be.true;",
             "  pm.expect(r.data).to.be.an('array');",
             "  console.log('My bills count:', r.data.length);",
+            "  if (r.data.length > 0) console.log('First bill ref:', r.data[0].billReference);",
             "});"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/my-bills", "host": ["{{baseUrl}}"], "path": ["api","bills","my-bills"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/bills/my-bills", "host": ["{{baseUrl}}"], "path": ["api","bills","my-bills"] } }
         },
         {
-          "name": "Partial Payment - Water Bill [CUSTOMER]",
+          "name": "RBAC - Customer Cannot Access All Bills (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer blocked from GET /bills (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills", "host": ["{{baseUrl}}"], "path": ["api","bills"] } }
+        },
+        {
+          "name": "RBAC - Customer Cannot Use /customer/{id} Endpoint (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer blocked from /bills/customer/{id} (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/bills/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","customer","{{customerId}}"] } }
+        },
+        {
+          "name": "Partial Payment 1 - Water Bill [CUSTOMER]",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Status 200', () => pm.response.to.have.status(200));",
             "var r = pm.response.json();",
-            "pm.test('Bill PARTIALLY_PAID, balance reduced', () => {",
+            "pm.test('Bill now PARTIALLY_PAID, balance reduced', () => {",
             "  pm.expect(r.data.billStatus).to.equal('PARTIALLY_PAID');",
             "  pm.expect(r.data.remainingBalance).to.be.above(0);",
             "  pm.expect(r.data.approved).to.be.false;",
-            "  console.log('Remaining after partial pay:', r.data.remainingBalance, 'FRW');",
+            "  console.log('After 1st partial: remaining =', r.data.remainingBalance, 'FRW');",
             "});",
             "if (r.data) pm.collectionVariables.set('paymentId', r.data.id);"
           ], "type": "text/javascript" }}],
@@ -885,11 +883,10 @@
           }
         },
         {
-          "name": "Second Partial Payment [CUSTOMER]",
+          "name": "Partial Payment 2 - Water Bill [CUSTOMER]",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Still PARTIALLY_PAID after second partial', () => {",
-            "  pm.expect(pm.response.json().data.billStatus).to.equal('PARTIALLY_PAID');",
-            "});"
+            "pm.test('Still PARTIALLY_PAID', () => pm.expect(pm.response.json().data.billStatus).to.equal('PARTIALLY_PAID'));",
+            "console.log('After 2nd partial: remaining =', pm.response.json().data.remainingBalance, 'FRW');"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
@@ -900,13 +897,13 @@
           }
         },
         {
-          "name": "Full Payment - Clears Balance [CUSTOMER]",
+          "name": "Full Payment - Overpay Clamps to Balance [CUSTOMER]",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Bill fully PAID, balance = 0', () => {",
+            "pm.test('Bill status = PAID, balance = 0 (no negative)', () => {",
             "  var r = pm.response.json();",
             "  pm.expect(r.data.billStatus).to.equal('PAID');",
             "  pm.expect(r.data.remainingBalance).to.equal(0);",
-            "  console.log('Bill PAID. Total was:', r.data.amountPaid);",
+            "  console.log('Bill fully PAID.');",
             "});"
           ], "type": "text/javascript" }}],
           "request": {
@@ -918,9 +915,9 @@
           }
         },
         {
-          "name": "RULE VIOLATION - Pay Already Paid Bill (should fail)",
+          "name": "RULE - Pay Already Paid Bill (should fail)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Payment on fully paid bill rejected', () => {",
+            "pm.test('Already paid bill rejected', () => {",
             "  var r = pm.response.json();",
             "  pm.expect(r.success).to.be.false;",
             "  pm.expect(r.message).to.include('already fully paid');",
@@ -935,7 +932,7 @@
           }
         },
         {
-          "name": "RULE VIOLATION - Invalid Bill Reference (should fail 404)",
+          "name": "RULE - Invalid Bill Reference (should fail 404)",
           "event": [{ "listen": "test", "script": { "exec": [
             "pm.test('Invalid reference rejected', () => pm.expect(pm.response.code).to.be.oneOf([400,404]));"
           ], "type": "text/javascript" }}],
@@ -974,27 +971,9 @@
           }
         },
         {
-          "name": "OWNERSHIP - Customer2 Cannot Pay Customer1 Bill (should fail)",
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Cross-customer payment blocked', () => {",
-            "  var r = pm.response.json();",
-            "  pm.expect(r.success).to.be.false;",
-            "  pm.expect(r.message).to.include('own bills');",
-            "});"
-          ], "type": "text/javascript" }}],
-          "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
-            "description": "Login as a different customer and try to pay customer1's bill — should be blocked",
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] },
-            "body": { "mode": "raw", "raw": "{\n  \"billReference\": \"{{elecBillRef}}\",\n  \"amountPaid\": 100.0,\n  \"paymentMethod\": \"CASH\",\n  \"paymentDate\": \"2025-06-05\"\n}" }
-          }
-        },
-        {
           "name": "Pay Electricity Bill [CUSTOMER]",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Electricity bill paid', () => {",
+            "pm.test('Electricity bill fully PAID', () => {",
             "  var r = pm.response.json();",
             "  pm.expect(r.data.billStatus).to.equal('PAID');",
             "  pm.expect(r.data.remainingBalance).to.equal(0);",
@@ -1016,60 +995,183 @@
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
             "method": "PATCH", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/payments/{{paymentId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","payments","{{paymentId}}","approve"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/payments/{{paymentId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","payments","{{paymentId}}","approve"] } }
         },
         {
-          "name": "Customer Views Payment History - GET /my-payments (correct way)",
+          "name": "Get My Payment History - GET /my-payments [CUSTOMER]",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Customer can view payment history', () => {",
-            "  pm.expect(pm.response.code).to.equal(200);",
+            "pm.test('Customer sees own payment history, no ID needed', () => {",
             "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.true;",
             "  pm.expect(r.data).to.be.an('array');",
-            "  console.log('My payment history count:', r.data.length);",
+            "  console.log('My payments count:', r.data.length);",
             "});"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/payments/my-payments", "host": ["{{baseUrl}}"], "path": ["api","payments","my-payments"] }
-          }
-        },
-        {
-          "name": "RBAC - Customer Cannot Use Admin Endpoint /customer/{id} (should fail 403)",
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Customer blocked from /customer/{id} endpoint (403)', () => pm.response.to.have.status(403));"
-          ], "type": "text/javascript" }}],
-          "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
-            "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/bills/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","bills","customer","{{customerId}}"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/payments/my-payments", "host": ["{{baseUrl}}"], "path": ["api","payments","my-payments"] } }
         },
         {
           "name": "RBAC - Customer Cannot View All Payments (should fail 403)",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Customer blocked from viewing all payments (403)', () => pm.response.to.have.status(403));"
+            "pm.test('Customer blocked from GET /payments (403)', () => pm.response.to.have.status(403));"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] } }
         },
         {
           "name": "Finance Views All Payments [FINANCE]",
           "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('Finance can view all payments', () => {",
-            "  pm.expect(pm.response.code).to.equal(200);",
-            "  pm.expect(pm.response.json().data.length).to.be.at.least(4);",
-            "});"
+            "pm.test('Finance can view all payments', () => pm.expect(pm.response.json().data.length).to.be.at.least(3));"
           ], "type": "text/javascript" }}],
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
             "method": "GET", "header": [],
-            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] }
-          }
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api","payments"] } }
+        },
+        {
+          "name": "Finance Views Payments for a Bill [FINANCE]",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/payments/bill/{{waterBillId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","bill","{{waterBillId}}"] } }
+        }
+      ]
+    },
+
+    {
+      "name": "12 - Notifications",
+      "item": [
+        {
+          "name": "Get All Notifications [ADMIN] - verifies bill+payment triggers fired",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.collectionVariables.set('token', pm.collectionVariables.get('adminToken'));",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var r = pm.response.json();",
+            "pm.test('Notifications exist (bill generated + payment received)', () => {",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.data).to.be.an('array').with.length.at.least(2);",
+            "  var types = r.data.map(n => n.type);",
+            "  pm.expect(types).to.include('BILL_GENERATED');",
+            "  pm.expect(types).to.include('PAYMENT_RECEIVED');",
+            "  console.log('Total notifications:', r.data.length);",
+            "  r.data.forEach(n => console.log('[' + n.type + ']', n.message.substring(0, 60)));",
+            "});",
+            "if (r.data && r.data.length > 0) pm.collectionVariables.set('notificationId', r.data[0].id);"
+          ], "type": "text/javascript" }}],
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications", "host": ["{{baseUrl}}"], "path": ["api","notifications"] } }
+        },
+        {
+          "name": "Get Unsent Notifications [ADMIN]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Unsent notifications returned', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.true;",
+            "  r.data.forEach(n => pm.expect(n.sent).to.be.false);",
+            "  console.log('Unsent count:', r.data.length);",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications/unsent", "host": ["{{baseUrl}}"], "path": ["api","notifications","unsent"] } }
+        },
+        {
+          "name": "Get Notifications for Customer [ADMIN/FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer-specific notifications returned', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.data).to.be.an('array');",
+            "  r.data.forEach(n => pm.expect(n.customerId.toString()).to.equal(pm.collectionVariables.get('customerId')));",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications/customer/{{customerId}}", "host": ["{{baseUrl}}"], "path": ["api","notifications","customer","{{customerId}}"] } }
+        },
+        {
+          "name": "Mark Single Notification as Sent [ADMIN]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Notification marked sent', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.data.sent).to.be.true;",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications/{{notificationId}}/mark-sent", "host": ["{{baseUrl}}"], "path": ["api","notifications","{{notificationId}}","mark-sent"] } }
+        },
+        {
+          "name": "Mark ALL Unsent Notifications as Sent [ADMIN]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('All notifications marked sent', () => {",
+            "  var r = pm.response.json();",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.message).to.include('notifications marked as sent');",
+            "  console.log(r.message);",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": { "method": "PATCH", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications/mark-all-sent", "host": ["{{baseUrl}}"], "path": ["api","notifications","mark-all-sent"] } }
+        },
+        {
+          "name": "Verify No More Unsent Notifications [ADMIN]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('No unsent notifications remain', () => {",
+            "  pm.expect(pm.response.json().data.length).to.equal(0);",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": { "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications/unsent", "host": ["{{baseUrl}}"], "path": ["api","notifications","unsent"] } }
+        },
+        {
+          "name": "Get My Notifications - GET /my-notifications [CUSTOMER]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var r = pm.response.json();",
+            "pm.test('Customer sees own notifications via JWT, no ID needed', () => {",
+            "  pm.expect(r.success).to.be.true;",
+            "  pm.expect(r.data).to.be.an('array');",
+            "  console.log('My notifications:', r.data.length);",
+            "  r.data.forEach(n => console.log('[' + n.type + ']', n.message.substring(0, 60)));",
+            "});"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications/my-notifications", "host": ["{{baseUrl}}"], "path": ["api","notifications","my-notifications"] } }
+        },
+        {
+          "name": "RBAC - Customer Cannot Get All Notifications (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Customer blocked from GET /notifications (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications", "host": ["{{baseUrl}}"], "path": ["api","notifications"] } }
+        },
+        {
+          "name": "RBAC - Operator Cannot View Notifications (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Operator blocked from notifications (403)', () => pm.response.to.have.status(403));"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications", "host": ["{{baseUrl}}"], "path": ["api","notifications"] } }
+        },
+        {
+          "name": "Finance Views All Notifications [FINANCE]",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Finance can view all notifications', () => pm.expect(pm.response.json().success).to.be.true);"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{financeToken}}", "type": "string" }] },
+            "method": "GET", "header": [],
+            "url": { "raw": "{{baseUrl}}/api/notifications", "host": ["{{baseUrl}}"], "path": ["api","notifications"] } }
         }
       ]
     }

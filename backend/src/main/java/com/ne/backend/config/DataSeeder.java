@@ -72,7 +72,7 @@ public class DataSeeder implements CommandLineRunner {
                 .build(),
             User.builder()
                 .fullNames("John Customer")
-                .email("customer@wasac.rw")
+                .email("hexoti5681@5nek.com")
                 .countryCode("+250")
                 .phoneNumber("700000004")
                 .password(passwordEncoder.encode("Customer@1234"))
