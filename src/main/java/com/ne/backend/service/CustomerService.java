@@ -42,6 +42,11 @@ public class CustomerService {
 
         Optional<User> userOpt = userRepository.findByEmail(request.getEmail());
         User user = null;
+
+        if(userOpt.isPresent() && userOpt.get().getRole() != Role.ROLE_CUSTOMER) {
+            throw new AppException("Email already in use by another account: " + request.getEmail());
+        }
+        
         if (userOpt.isPresent()) {
             user = userOpt.get();
         } else {
